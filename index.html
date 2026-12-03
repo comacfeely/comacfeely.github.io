@@ -70,7 +70,15 @@ const PROJECT_FILTERS = [
    modelAngle:  optional starting view, "horizontal vertical", e.g. "30deg 75deg"
    modelPoster: optional image shown while the model loads (and on phones
                 before it's tapped), e.g. "assets/models/ac75-mast-poster.jpg"
-   layup3d:     true = show the exploded snowboard layup viewer in the case study */
+   layup3d:     true = show the exploded snowboard layup viewer in the case study
+
+   FEATURE PANEL (the area under the carousel that changes with the active slide):
+   overview:    false = hide the standard overview card (summary, key facts,
+                image gallery and 3D model). Leave it out to show it.
+   features:    interactive features shown in the panel, in this order.
+                Built in: "layup-viewer", "bend-test", "layup-explorer".
+                New ones are registered in FEATURE_LIBRARY in the site code.
+   A link to #project-<id> (e.g. #project-ac75) opens that project.       */
 const PROJECTS = [
   {
     id: "snowboard",
@@ -101,7 +109,9 @@ const PROJECTS = [
     model: "assets/models/snowboard.glb",
     modelAngle: "30deg 70deg",
     modelPoster: "",
-    layup3d: true
+    layup3d: true,
+    overview: false,
+    features: ["layup-viewer", "bend-test", "layup-explorer"]
   },
   {
     id: "ac75",
@@ -128,7 +138,8 @@ const PROJECTS = [
     ],
     model: "assets/models/ac75-mast.glb",
     modelAngle: "",
-    modelPoster: ""
+    modelPoster: "",
+    features: []
   },
   {
     id: "ventilation",
@@ -155,7 +166,8 @@ const PROJECTS = [
     ],
     model: "assets/models/ventilation.glb",
     modelAngle: "",
-    modelPoster: ""
+    modelPoster: "",
+    features: []
   },
   {
     id: "dual-jet",
@@ -609,6 +621,39 @@ p{margin:0 0 1em}
 .tags li{font-size:.82rem;font-weight:700;padding:.3rem .75rem;border-radius:999px;background:rgba(207,227,245,.7);color:var(--navy)}
 .tags li.hot{background:var(--white);color:var(--orange-ink);box-shadow:inset 0 0 0 1.5px var(--orange)}
 
+/* ---------- Project feature panel (changes with the active slide) ---------- */
+.feature-panel{margin-top:clamp(2.5rem,5vw,3.5rem)}
+.fp-panel > :first-child{margin-top:0}
+@media (prefers-reduced-motion:no-preference){
+  .fp-panel{transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+  .fp-panel.is-out{opacity:0;transform:translateX(calc(var(--fp-dir,1) * -28px));transition:opacity .2s ease,transform .2s ease}
+  .fp-panel.is-in{opacity:0;transform:translateX(calc(var(--fp-dir,1) * 28px));transition:none}
+}
+.fp-overview{border-radius:var(--radius);padding:clamp(1.2rem,3.5vw,2.4rem);box-shadow:var(--shadow);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.fp-overview{background:var(--glass-strong)}}
+.fp-overview h3{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:500;margin-bottom:.25rem}
+.fp-overview .meta{color:var(--ink-soft);font-size:.95rem;margin:0}
+.fp-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(1rem,3vw,2rem);align-items:start;margin-top:1.4rem}
+.fp-grid.no-visual{grid-template-columns:minmax(0,1fr)}
+.fp-grid.no-visual .fp-text{max-width:70ch}
+.fp-model{position:relative;aspect-ratio:4/3;border-radius:var(--radius-sm);overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#FFFFFF 0%,var(--sky-mid) 75%);border:1px solid var(--line)}
+.fp-model model-viewer{position:absolute;inset:0;width:100%;height:100%;background:transparent;--poster-color:transparent}
+.fp-model > .media,.fp-model > .tap3d{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;border:0;box-shadow:none}
+.fp-model:not(.loaded) .model-hint{display:none}
+.fp-text h4{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--orange-ink);margin:1.1rem 0 .4rem}
+.fp-text p{color:var(--ink-soft)}
+.fp-text p.fp-lead{color:var(--navy);font-size:clamp(1.05rem,1rem + .3vw,1.15rem)}
+.fp-text .tags{margin-bottom:.6rem}
+.fp-stats{list-style:none;margin:1.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:.7rem}
+.fp-stat{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:.85rem 1rem}
+.fp-stat-label{display:block;font:700 .72rem/1.3 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.3rem}
+.fp-stat-val{display:block;font:600 1.2rem/1.25 var(--serif);color:var(--navy)}
+.fp-stat.hot .fp-stat-val{color:var(--orange-ink)}
+.fp-gallery-title{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--orange-ink);margin:1.8rem 0 .7rem}
+.fp-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:.8rem}
+.fp-feature{margin-top:clamp(2rem,4vw,3rem)}
+@media (max-width:767px){.fp-grid{grid-template-columns:1fr}}
+
 /* ---------- Exploded layup viewer (three.js) ---------- */
 .board3d{border-radius:var(--radius);padding:clamp(1.2rem,3.5vw,2.4rem);box-shadow:var(--shadow);margin-top:clamp(3rem,6vw,4.5rem)}
 .board3d h3{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:500}
@@ -725,7 +770,18 @@ p{margin:0 0 1em}
 .bt-hold.is-holding .arrow{color:var(--navy)}
 .bt-hold[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .bt-hint{font-size:.85rem;color:var(--ink-soft);margin:.5rem 0 0}
-.bt-side{min-width:0}
+.bt-side{min-width:0;container-type:inline-size}
+.bt-plots{display:grid;gap:.7rem}
+.bt-rider{margin:0;display:flex;flex-direction:column;min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.bt-rider-stage{position:relative;aspect-ratio:2/1;background:linear-gradient(180deg,#F5F9FD 0%,#E2EEF9 100%)}
+.bt-rider-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bt-rider figcaption{font-size:.74rem;line-height:1.35;color:var(--ink-soft);padding:.35rem .65rem .4rem;border-top:1px solid var(--line)}
+/* wide enough: rider scene sits beside the graph */
+@container (min-width:440px){
+  .bt-plots{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .bt-plots .bt-graph-wrap{aspect-ratio:5/4}
+  .bt-rider-stage{aspect-ratio:auto;flex:1;min-height:150px}
+}
 .bt-graph-wrap{position:relative;aspect-ratio:4/3;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
 .bt-graph{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bt-side .readouts{grid-template-columns:repeat(2,1fr);margin-top:.8rem}
@@ -753,6 +809,7 @@ html.bt-holding,html.bt-holding body{-webkit-user-select:none;user-select:none}
   .bt-controls .bt-hold{flex:1 1 100%;min-height:64px;font-size:1.15rem}
   .bt-controls .bt-reset{flex:1 1 100%}
   .bt-graph-wrap{aspect-ratio:4/3}
+  .bt-rider-stage{aspect-ratio:16/7.5}
   .bt-legend{min-width:0;max-width:62%;font-size:.72rem}
   .bt-compare{font-size:.8rem}
   .bt-compare th,.bt-compare td{padding:.4rem .35rem}
@@ -852,7 +909,7 @@ dialog.modal::backdrop{background:rgba(19,41,75,.45);backdrop-filter:blur(5px);-
 .cs-section li{margin-bottom:.45rem}
 .cs-section .lv-layers li,.cs-section .lv-tabs li{margin:0}
 .cs-images{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}
-.cs-images figcaption{position:absolute;left:0;right:0;bottom:0;padding:.5rem .7rem;font-size:.82rem;background:linear-gradient(transparent,rgba(19,41,75,.75));color:var(--white)}
+.cs-images figcaption,.fp-gallery figcaption{position:absolute;left:0;right:0;bottom:0;padding:.5rem .7rem;font-size:.82rem;background:linear-gradient(transparent,rgba(19,41,75,.75));color:var(--white)}
 .media:not(.loaded) figcaption{display:none}
 /* phone: modals become full-screen sheets with a clear close button */
 @media (max-width:767px){
@@ -990,8 +1047,12 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     </div>
 
     <div class="container">
+      <!-- Project feature panel: one panel per carousel project; only the active one is shown.
+           The snowboard thesis panel is written out here; the others are built from PROJECTS. -->
+      <div class="feature-panel" id="feature-panel">
+      <div class="fp-panel" data-panel="snowboard" role="region" aria-label="Thesis features: natural-fibre composite snowboard">
       <!-- Exploded snowboard layup viewer (three.js, loads when you scroll near it) -->
-      <section class="board3d reveal" id="layup-3d" aria-labelledby="board3d-title" data-project="snowboard">
+      <section class="board3d reveal" id="layup-3d" aria-labelledby="board3d-title">
         <p class="eyebrow">Thesis feature · exploded view</p>
         <h3 id="board3d-title">Inside the board</h3>
         <p class="explorer-intro">A snowboard is a sandwich: base, reinforcement plies, wood core, more plies, topsheet. Pull it apart to see how each layup is built, then hover or tap a layer for its material, fibre angle and thickness. <span class="illustrative">Illustrative layups</span></p>
@@ -1000,7 +1061,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       </section>
 
       <!-- Virtual 3-point bend test (2D canvas, loads when you scroll near it) -->
-      <section class="bend reveal" id="bend-test" aria-labelledby="bend-title" data-project="snowboard">
+      <section class="bend reveal" id="bend-test" aria-labelledby="bend-title">
         <p class="eyebrow">Thesis feature · virtual test</p>
         <h3 id="bend-title">Virtual 3-point bend test</h3>
         <p class="explorer-intro">This is how my coupons are tested to ASTM D7264: a strip of laminate on two supports, pushed down in the middle until it breaks. Press and hold to load it, then watch the stress build up and the stress–strain curve draw itself.</p>
@@ -1009,7 +1070,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       </section>
 
       <!-- Interactive layup explorer (belongs to the snowboard project) -->
-      <section class="explorer reveal" id="layup-explorer" aria-labelledby="explorer-title" data-project="snowboard">
+      <section class="explorer reveal" id="layup-explorer" aria-labelledby="explorer-title">
         <p class="eyebrow">Interactive demo · try it</p>
         <h3 id="explorer-title">Layup explorer</h3>
         <p class="explorer-intro">Build a symmetric laminate the way I screen snowboard layups. Add plies to one half; the other half is mirrored about the midplane. Then send it to the 3D board above. <span class="illustrative">Illustrative ply properties only</span></p>
@@ -1052,6 +1113,8 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         </div>
         <p class="visually-hidden" id="lx-live" aria-live="polite"></p>
       </section>
+      </div><!-- /fp-panel snowboard -->
+      </div><!-- /feature-panel -->
 
       <!-- Smaller coursework projects -->
       <div class="coursework" id="coursework">
@@ -1290,6 +1353,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     if (!p.model) { fallback(); return; }
     box.replaceChildren(h("span", { class: "media-ph" }, "Loading…"));
     fileExists(p.model).then(ok => {
+      if (opts.alive && !opts.alive()) return; // its panel was closed meanwhile
       if (!ok) { fallback(); return; }
       const mount = () => {
         loadModelViewer();
@@ -1363,7 +1427,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     const track = $("sc-track"), pager = $("sc-pager");
     SHOWCASE.forEach((p, i) => {
       const visual = h("div", { class: "sc-visual" });
-      const slide = h("article", { class: "sc-slide", role: "group", "aria-roledescription": "slide", "aria-labelledby": "proj-" + p.id, "data-project": p.id },
+      const slide = h("article", { class: "sc-slide", id: "project-" + p.id, role: "group", "aria-roledescription": "slide", "aria-labelledby": "proj-" + p.id, "data-project": p.id },
         h("div", { class: "sc-stage" }, visual),
         h("div", { class: "sc-info" },
           h("p", { class: "sc-kicker" },
@@ -1395,7 +1459,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
   function renderCoursework() {
     const grid = $("project-grid");
     COURSEWORK.forEach(p => {
-      grid.append(h("article", { class: "card small reveal", "aria-labelledby": "proj-" + p.id, "data-project": p.id },
+      grid.append(h("article", { class: "card small reveal", id: "project-" + p.id, "aria-labelledby": "proj-" + p.id, "data-project": p.id },
         h("div", { class: "card-body" },
           h("div", { class: "icon", "aria-hidden": "true" }, iconFor(p)),
           h("p", { class: "eyebrow", text: p.eyebrow }),
@@ -1411,7 +1475,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
   const slidesAll = () => [...$("sc-track").children];
   const slidesVisible = () => slidesAll().filter(sl => !sl.hidden);
 
-  function goTo(i, dir, silent) {
+  function goTo(i, dir, silent, instant) {
     const slides = slidesAll();
     const inn = slides[i];
     if (!inn || i === scIndex) return;
@@ -1432,6 +1496,12 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     if (scNear) mountVisual(inn);
     const p = inn._p;
     if (dotWord) dotWord.setWord(p.word || p.title.split(" ")[0].toUpperCase());
+    // the feature panel below follows the active slide
+    const fp = $("feature-panel");
+    if (fp) fp.style.setProperty("--fp-dir", String(d));
+    showPanel(p.id, !out || instant);
+    // keep the address bar in step, so the link opens this project (#project-ac75)
+    if (!silent && history.replaceState) { try { history.replaceState(null, "", "#project-" + p.id); } catch (e) { /* ignore */ } }
     updateCarouselUI(!silent);
   }
   function updateCarouselUI(announce) {
@@ -1486,7 +1556,8 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     vp.addEventListener("pointercancel", () => { sx = null; });
     vp.addEventListener("click", e => { if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; } }, true);
     dotWord = createDotWord($("sc-canvas"), vp);
-    goTo(0, 1, true);
+    const wanted = hashProjectId();                 // a link like #project-ac75 starts on that slide
+    goTo(Math.max(0, SHOWCASE.findIndex(p => p.id === wanted)), 1, true);
     if (!scNear) {
       const io = new IntersectionObserver(([en]) => {
         if (!en.isIntersecting) return;
@@ -2349,18 +2420,26 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     };
   }
 
-  function initLayupSection() {
+  /* Page viewer lifecycle: built when the thesis panel is shown, fully disposed
+     (WebGL context, textures, loops) when another project is selected.       */
+  let layupIO = null;
+  function activateLayupViewer() {
     const host = $("lv-page");
-    if (!host) return;
+    if (!host || pageViewer) return;
     pageViewer = createLayupViewer(host, { modal: false });
     // desktop/tablet: load three.js once the section is near the viewport; phones wait for a tap
     if (!("IntersectionObserver" in window)) { if (!isPhone()) pageViewer.start(); return; }
-    const io = new IntersectionObserver(([en]) => {
+    const io = layupIO = new IntersectionObserver(([en]) => {
       if (!en.isIntersecting) return;
       io.disconnect();
-      if (!isPhone()) pageViewer.start();
+      if (layupIO === io) layupIO = null;
+      if (!isPhone() && pageViewer) pageViewer.start();
     }, { rootMargin: "400px 0px" });
     io.observe(host);
+  }
+  function deactivateLayupViewer() {
+    if (layupIO) { layupIO.disconnect(); layupIO = null; }
+    if (pageViewer) { pageViewer.destroy(); pageViewer = null; }
   }
   // Called by the layup explorer's "View in 3D" button.
   function sendToViewer(halfPlies) {
@@ -2517,6 +2596,12 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       const graphWrap = h("div", { class: "bt-graph-wrap" });
       const graph = h("canvas", { class: "bt-graph", "aria-hidden": "true" });
       graphWrap.append(graph);
+      // illustrative snowboarder scene, driven by the same load as the coupon
+      const riderStage = h("div", { class: "bt-rider-stage" });
+      const riderCanvas = h("canvas", { class: "bt-rider-canvas", "aria-hidden": "true" });
+      riderStage.append(riderCanvas);
+      const riderFig = h("figure", { class: "bt-rider" }, riderStage,
+        h("figcaption", {}, "Illustrative: board flex scaled to the coupon load."));
       const graphDesc = h("p", { class: "visually-hidden" });
       const val = {};
       const tile = (key, label, unit) => { val[key] = h("span", {}, "0"); return h("div", {}, h("dt", { text: label }), h("dd", {}, val[key], " ", h("small", {}, unit))); };
@@ -2538,12 +2623,14 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         h("div", { class: "bt-top" }, tabs, h("div", { class: "bt-opts" }, plyBtn, cmpBtn)),
         h("div", { class: "bt-main" },
           h("div", { class: "bt-left" }, stage, h("div", { class: "bt-controls" }, holdBtn, resetBtn), hint),
-          h("div", { class: "bt-side" }, graphWrap, graphDesc, readouts, summary, table)),
+          h("div", { class: "bt-side" }, h("div", { class: "bt-plots" }, graphWrap, riderFig), graphDesc, readouts, summary, table)),
         formula, note, live));
       host.classList.add("bt-ready");
       const ctx = canvas.getContext && canvas.getContext("2d");
       const gctx = graph.getContext && graph.getContext("2d");
       if (!ctx || !gctx) throw new Error("2D canvas not supported");
+      const rctx = riderCanvas.getContext("2d");
+      if (!rctx) riderFig.hidden = true;            // the scene is a bonus: the test works without it
 
       // ----- state → numbers (all TRUE values) -----
       function stateNow() {
@@ -2621,6 +2708,228 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         holdBtn.setAttribute("aria-disabled", String(failed));
       }
 
+      // ----- snowboarder scene (illustrative; driven by the same load value as the coupon) -----
+      // Drawn in "scene units" with y pointing up. The board runs from the tail (x = −1)
+      // to the nose (x = +1); the rider faces down the slope towards the nose.
+      const RL = 62, XB = -0.38, XF = 0.32, BT = 3.6;  // board half-length, back / front foot, board thickness
+      const rd = { mode: "rest", flex: 0, t: 0, A: 0, H: 0, T: 0, f0: 0 };
+      const easeOutR = t => 1 - Math.pow(1 - t, 3);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const riderLoad = () => clamp(stateNow().F / coupons[cur].peakLoad, 0, 1); // same as load ÷ peak load
+
+      function riderReset() { rd.mode = "rest"; rd.flex = 0; rd.t = 0; }
+      function riderBreak() { rd.mode = "broken"; rd.t = 0; }
+      function riderOllie() {
+        if (failed || rd.mode === "broken" || rd.mode === "ollie") return;
+        const A = clamp(rd.flex, 0, 1);
+        if (reduced() || A < 0.05) { rd.mode = "rest"; if (reduced()) rd.flex = 0; return; } // reduced motion: flex only
+        rd.mode = "ollie"; rd.t = 0; rd.A = A; rd.f0 = rd.flex;
+        rd.H = 14 + 40 * A;          // more load at release = a higher pop (capped at 54 units)
+        rd.T = 0.42 + 0.36 * A;      // and more airtime
+      }
+      // advance the animation; returns true while something is still moving
+      function riderUpdate(dt) {
+        if (rd.mode === "broken") { rd.t += dt; return !reduced() && rd.t < 3.6; }
+        if (rd.mode === "ollie") {
+          rd.t += dt;
+          if (rd.t >= rd.T + 0.3) { rd.mode = holding ? "load" : "rest"; rd.flex = 0; }
+          return true;
+        }
+        if (holding) rd.mode = "load"; else if (rd.mode === "load") rd.mode = "rest";
+        const target = rd.mode === "load" ? riderLoad() : 0;
+        if (reduced()) rd.flex = target;
+        else rd.flex += (target - rd.flex) * (1 - Math.exp(-dt / 0.07));
+        if (Math.abs(target - rd.flex) < 0.001) { rd.flex = target; return false; }
+        return true;
+      }
+      // pose for the current moment: flex (+ = tail pressed, nose lifting), crouch, lift and tilt
+      function riderPose() {
+        const p = { lift: 0, tilt: 0, flex: rd.flex, colour: rd.flex, crouch: 0.75 * rd.flex, press: rd.flex, arms: 0.2 * rd.flex };
+        if (rd.mode !== "ollie") return p;
+        const t = rd.t, A = rd.A, T = rd.T;
+        p.press = 0;
+        if (t < T) {                                       // pop and airtime
+          const u = t / T, pop = Math.min(1, t / 0.09);
+          p.lift = rd.H * 4 * u * (1 - u);
+          p.tilt = 0.5 * A * Math.sin(Math.PI * Math.min(1, u * 1.5)) * (1 - 0.5 * u); // tail pop: nose up, then level
+          p.flex = t < 0.09 ? lerp(rd.f0, -0.45 * A, easeOutR(pop))
+            : -0.45 * A * Math.exp(-(t - 0.09) / 0.09) * Math.cos((t - 0.09) * 28);    // board snaps back and rings out
+          p.crouch = t < 0.09 ? lerp(0.75 * rd.f0, -0.3, easeOutR(pop))
+            : lerp(-0.3, 0.55 * A, Math.sin(Math.PI * clamp((t - 0.09) / (T - 0.09), 0, 1))); // spring up, tuck, extend
+          p.arms = Math.sin(Math.PI * u);
+        } else {                                           // soft landing
+          const v = clamp((t - T) / 0.3, 0, 1);
+          p.crouch = -0.3 * (1 - v) + 0.5 * A * Math.sin(Math.PI * v);
+          p.flex = 0.3 * A * Math.sin(Math.PI * v);
+          p.arms = 0.4 * (1 - v);
+        }
+        p.colour = Math.abs(p.flex);
+        return p;
+      }
+      function boardY(x, flex) {                           // board centre-line height above the snow
+        let y = BT / 2;
+        const ax = Math.abs(x);
+        if (ax > 0.84) y += 7 * Math.pow((ax - 0.84) / 0.16, 2);                    // kicked tips
+        if (flex > 0 && x > XB) y += 15 * flex * Math.pow((x - XB) / (1 - XB), 2);  // tail pressed: nose lifts
+        if (flex < 0 && x < XF) y += 15 * -flex * Math.pow((XF - x) / (1 + XF), 2); // snap-back: tail flicks up
+        return y;
+      }
+      const footAt = (x, flex) => [x * RL, boardY(x, flex) + BT / 2];
+      function drawBoard(g, flex, colour, breakA) {
+        const N = 44, XC = 0.04 * RL, tail = [], nose = [];
+        for (let i = 0; i <= N; i++) {
+          const u = -1 + 2 * i / N;
+          let x = u * RL, y = boardY(u, flex);
+          const isNose = breakA && x >= XC;
+          if (breakA) {                                    // snapped: both halves tip up into a V
+            const dx = x - XC, ph = dx < 0 ? -breakA : breakA, c = Math.cos(ph), sn = Math.sin(ph);
+            x = XC + dx * c - y * sn + (dx < 0 ? -1.2 : 1.2);
+            y = dx * sn + y * c;
+          }
+          (isNose ? nose : tail).push([x, y, u]);
+        }
+        // same colour scale as the coupon: bending stress peaks at the back foot
+        const tint = u => breakA ? 0.92 * Math.exp(-Math.abs(u - 0.04) * 3.5)
+          : clamp(colour, 0, 1) * (u < XB ? (u + 1) / (XB + 1) : (1 - u) / (1 - XB));
+        [tail, nose].forEach(pts => {
+          if (pts.length < 2) return;
+          g.strokeStyle = INK; g.lineWidth = BT + 2.2;
+          g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+          g.lineWidth = BT;
+          for (let i = 0; i < pts.length - 1; i++) {
+            g.strokeStyle = LUT[bucketOf(tint((pts[i][2] + pts[i + 1][2]) / 2))];
+            g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke();
+          }
+        });
+        if (breakA) {                                      // a little "snap" burst at the crack
+          const f = reduced() ? 1 : clamp(1 - rd.t / 1.2, 0, 1);
+          if (f > 0) {
+            g.strokeStyle = "rgba(255,90,31," + f.toFixed(3) + ")"; g.lineWidth = 1.4;
+            [-0.9, -0.45, 0, 0.45, 0.9].forEach(a => {
+              const dx = Math.sin(a), dy = Math.cos(a);
+              g.beginPath(); g.moveTo(XC + dx * 7, 4 + dy * 7); g.lineTo(XC + dx * 12, 4 + dy * 12); g.stroke();
+            });
+          }
+        }
+      }
+      // original, simple flat-vector rider: navy kit, orange beanie and jacket stripe
+      function drawRider(g, fb, ff, pose) {
+        const LEG = 17;
+        const hipH = clamp(31 - 13 * pose.crouch, 15, 33.4);
+        const hip = [(fb[0] + ff[0]) / 2 - 7 * pose.press, (fb[1] + ff[1]) / 2 + hipH];
+        const knee = foot => {
+          const dx = hip[0] - foot[0], dy = hip[1] - foot[1], d0 = Math.hypot(dx, dy) || 1, d = Math.min(d0, 2 * LEG - 0.01);
+          const hk = Math.sqrt(Math.max(0, LEG * LEG - d * d / 4));
+          let nx = dy / d0, ny = -dx / d0;
+          if (nx < 0) { nx = -nx; ny = -ny; }              // knees bend towards the nose
+          return [foot[0] + dx / 2 + nx * hk, foot[1] + dy / 2 + ny * hk];
+        };
+        const a = 0.12 + 0.32 * pose.crouch - 0.22 * pose.press; // torso lean (+ = towards the nose)
+        const sa = Math.sin(a), ca = Math.cos(a);
+        const sh = [hip[0] + 27 * sa, hip[1] + 27 * ca], head = [sh[0] + 11 * sa, sh[1] + 11 * ca];
+        const up = pose.arms;
+        const poly = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); };
+        const boot = f => { g.fillStyle = "#0B1C37"; g.beginPath(); if (g.roundRect) g.roundRect(f[0] - 5, f[1] - 0.6, 10, 5, 2); else g.rect(f[0] - 5, f[1] - 0.6, 10, 5); g.fill(); };
+        // back arm and back leg (behind the body)
+        poly([sh, [sh[0] - 8, sh[1] - 4 + 6 * up], [sh[0] - 17, sh[1] - 10 + 16 * up]], "#0B1C37", 5.5);
+        poly([fb, knee(fb), hip], "#2A4A78", 7); boot(fb);
+        poly([ff, knee(ff), hip], "#2A4A78", 7); boot(ff);
+        // jacket with an orange stripe
+        poly([hip, sh], INK, 15);
+        const mx = hip[0] + 16 * sa, my = hip[1] + 16 * ca;
+        poly([[mx - 7 * ca, my + 7 * sa], [mx + 7 * ca, my - 7 * sa]], "#FF5A1F", 3);
+        // front arm
+        poly([sh, [sh[0] + 9, sh[1] - 3 + 6 * up], [sh[0] + 18, sh[1] - 12 + 20 * up]], INK, 5.5);
+        // head, goggles, beanie
+        g.save(); g.translate(head[0], head[1]); g.rotate(-a);
+        g.fillStyle = "#F3DCC8"; g.beginPath(); g.arc(0, 0, 8.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = INK; g.fillRect(-8.6, -3, 17.2, 3);
+        g.fillStyle = "#7FAAD6"; g.fillRect(2, -3.8, 7.4, 4.6);
+        g.fillStyle = "#FFFFFF"; g.fillRect(6.6, -1.6, 1.6, 1.4);
+        g.fillStyle = "#FF5A1F"; g.beginPath(); g.arc(0, 0.8, 9.2, 0, Math.PI); g.fill();
+        g.fillStyle = "#D9430C"; g.fillRect(-9.4, 0.4, 18.8, 2.8);
+        g.fillStyle = "#FF5A1F"; g.beginPath(); g.arc(0, 11.4, 2.8, 0, Math.PI * 2); g.fill();
+        g.restore();
+        return head;
+      }
+      function star(g, x, y, r, col) {
+        g.fillStyle = col; g.beginPath();
+        g.moveTo(x, y + r); g.lineTo(x + r * 0.3, y + r * 0.3); g.lineTo(x + r, y); g.lineTo(x + r * 0.3, y - r * 0.3);
+        g.lineTo(x, y - r); g.lineTo(x - r * 0.3, y - r * 0.3); g.lineTo(x - r, y); g.lineTo(x - r * 0.3, y + r * 0.3);
+        g.closePath(); g.fill();
+      }
+      function drawRiderScene() {
+        if (!rctx || !RW || !RH) return;
+        const g = rctx;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, RW, RH);
+        const sc = Math.min(RW / 220, RH / 200), th = 9 * Math.PI / 180, tn = Math.tan(th);
+        const Ox = RW / 2 - 40 * sc, Oy = RH / 2 + 60 * sc;   // board centre, sitting on the slope
+        const yAt = x => Oy + (x - Ox) * tn;
+        // distant hills (recessive), then the snowy slope
+        g.fillStyle = "rgba(207,227,245,.9)";
+        g.beginPath(); g.moveTo(0, yAt(0) - 58 * sc);
+        g.quadraticCurveTo(RW * 0.3, yAt(RW * 0.3) - 92 * sc, RW * 0.62, yAt(RW * 0.62) - 50 * sc);
+        g.quadraticCurveTo(RW * 0.85, yAt(RW * 0.85) - 74 * sc, RW, yAt(RW) - 40 * sc);
+        g.lineTo(RW, RH); g.lineTo(0, RH); g.closePath(); g.fill();
+        const snow = g.createLinearGradient(0, yAt(0), 0, RH);
+        snow.addColorStop(0, "#FFFFFF"); snow.addColorStop(1, "#DCEAF7");
+        g.fillStyle = snow;
+        g.beginPath(); g.moveTo(0, yAt(0)); g.lineTo(RW, yAt(RW)); g.lineTo(RW, RH); g.lineTo(0, RH); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(19,41,75,.18)"; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(0, yAt(0)); g.lineTo(RW, yAt(RW)); g.stroke();
+
+        g.save();
+        g.translate(Ox, Oy); g.rotate(th); g.scale(sc, -sc);   // slope-aligned, y up
+        g.lineJoin = "round"; g.lineCap = "round";
+        const pose = riderPose();
+        g.fillStyle = "rgba(19,41,75," + (0.16 / (1 + pose.lift / 30)).toFixed(3) + ")"; // contact shadow
+        g.beginPath(); g.ellipse(0, -0.5, RL * 1.02 / (1 + pose.lift / 120), 3, 0, 0, Math.PI * 2); g.fill();
+        if (rd.mode === "broken") {
+          const anim = !reduced();
+          drawBoard(g, 0, 0, anim ? 0.24 * easeOutR(Math.min(1, rd.t / 0.25)) : 0.2);
+          const fb = footAt(XB, 0), ff = footAt(XF, 0);
+          if (!anim) drawRider(g, fb, ff, { crouch: 0.2, press: 0, arms: 0 });
+          else {
+            // gentle cartoon tumble down the slope into the snow
+            const p = clamp((rd.t - 0.06) / 0.9, 0, 1), e = easeIO(p);
+            const piv = [(fb[0] + ff[0]) / 2, BT];
+            const tog = (f, sg) => [lerp(f[0], piv[0] + sg * 3, e), lerp(f[1], BT, e)];
+            const rot = -1.5 * e, tx = 26 * e, ty = 14 * Math.sin(Math.PI * p) + 4 * e;
+            g.save(); g.translate(piv[0] + tx, piv[1] + ty); g.rotate(rot); g.translate(-piv[0], -piv[1]);
+            const hd = drawRider(g, tog(fb, -1), tog(ff, 1), { crouch: 0.3 * (1 - e), press: 0, arms: 1.1 * Math.sin(Math.PI * p) });
+            g.restore();
+            const vx = hd[0] - piv[0], vy = hd[1] - piv[1], c = Math.cos(rot), sn = Math.sin(rot);
+            const hx = piv[0] + tx + vx * c - vy * sn, hy = piv[1] + ty + vx * sn + vy * c;
+            if (rd.t > 0.85 && rd.t < 1.6) {               // puff of snow
+              const q = (rd.t - 0.85) / 0.75;
+              g.fillStyle = "rgba(255,255,255," + (0.95 * (1 - q)).toFixed(3) + ")";
+              g.strokeStyle = "rgba(127,170,214," + (0.6 * (1 - q)).toFixed(3) + ")"; g.lineWidth = 0.8;
+              [[-40, 1], [-28, 3], [-14, 4], [0, 3], [12, 5]].forEach(([dx, dy], i) => {
+                g.beginPath(); g.arc(hx + dx * (1 + q * 0.4), dy + q * 6, 2.5 + q * (5 + i % 3), 0, Math.PI * 2); g.fill(); g.stroke();
+              });
+            }
+            if (rd.t > 1 && rd.t < 3.4) {                  // a few dizzy stars, then still
+              const q = rd.t - 1, fade = Math.min(1, q / 0.3) * Math.min(1, (3.4 - rd.t) / 0.4);
+              g.globalAlpha = fade;
+              for (let i = 0; i < 3; i++) {
+                const an = q * 4 + i * 2.094;
+                star(g, hx + Math.cos(an) * 11, hy + 15 + Math.sin(an) * 3.5, 2.6, i === 1 ? "#FF5A1F" : INK);
+              }
+              g.globalAlpha = 1;
+            }
+          }
+        } else {
+          g.save();
+          g.translate(0, pose.lift);
+          if (pose.tilt) { g.translate(-RL, 0); g.rotate(pose.tilt); g.translate(RL, 0); } // pivot on the tail
+          drawBoard(g, pose.flex, pose.colour, 0);
+          drawRider(g, footAt(XB, pose.flex), footAt(XF, pose.flex), pose);
+          g.restore();
+        }
+        g.restore();
+      }
+
       // ----- actions -----
       function select(i) {
         stopHold(true);
@@ -2635,6 +2944,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       function reset(quiet) {
         stopHold(true);
         prog = 0; failed = false; crackP = 0; holdT = 0;
+        riderReset();
         renderSummary(); describe(); drawAll();
         if (!quiet) live.textContent = "Coupon reset. Ready to load.";
       }
@@ -2652,6 +2962,8 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         holding = false;
         holdBtn.classList.remove("is-holding");
         document.documentElement.classList.remove("bt-holding");
+        if (!failed && !quiet) riderOllie();       // let go early: the rider pops an ollie
+        wake();
         if (!failed && !quiet) {
           const st = stateNow();
           live.textContent = "Paused at " + fmt(st.F, 1) + " newtons, " + fmt(st.sg, 0) + " MPa, " + fmt(st.e * 100, 2) + " percent strain.";
@@ -2663,6 +2975,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         const k = coupons[cur];
         prog = 1; failed = true; crackP = reduced() ? 1 : 0;
         holding = false;
+        riderBreak();
         holdBtn.classList.remove("is-holding");
         document.documentElement.classList.remove("bt-holding");
         renderSummary(); describe();
@@ -2703,19 +3016,22 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       on(cmpBtn, "click", () => { compare = !compare; renderText(); describe(); drawAll(); live.textContent = compare ? "Comparing all coupons on one graph. A table below the graph lists the values." : "Showing one coupon."; });
 
       // ----- sizing & loop -----
-      let SW = 0, SH = 0, GW = 0, GH = 0, dpr = 1, visible = true, last = 0;
+      let SW = 0, SH = 0, GW = 0, GH = 0, RW = 0, RH = 0, dpr = 1, visible = true, last = 0;
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         const r1 = stage.getBoundingClientRect(), r2 = graphWrap.getBoundingClientRect();
         SW = r1.width; SH = r1.height; GW = r2.width; GH = r2.height;
         canvas.width = Math.max(1, Math.round(SW * dpr)); canvas.height = Math.max(1, Math.round(SH * dpr));
         graph.width = Math.max(1, Math.round(GW * dpr)); graph.height = Math.max(1, Math.round(GH * dpr));
+        const r3 = riderStage.getBoundingClientRect();
+        RW = r3.width; RH = r3.height;
+        riderCanvas.width = Math.max(1, Math.round(RW * dpr)); riderCanvas.height = Math.max(1, Math.round(RH * dpr));
         renderText();
         drawAll();
       }
       if ("ResizeObserver" in window) {
         const ro = new ResizeObserver(() => { try { resize(); } catch (err) { fail(err); } });
-        ro.observe(stage); ro.observe(graphWrap);
+        ro.observe(stage); ro.observe(graphWrap); ro.observe(riderStage);
         cleanups.push(() => ro.disconnect());
       } else on(window, "resize", resize);
       if ("IntersectionObserver" in window) {
@@ -2746,6 +3062,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
             busy = true;
           }
           if (failed && crackP < 1) { crackP = Math.min(1, crackP + dt / 0.7); busy = true; }
+          if (riderUpdate(dt)) busy = true;
           drawAll();
           if (busy) wake(); else last = 0;
         } catch (err) { fail(err); }
@@ -2754,6 +3071,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         if (destroyed) return;
         drawCoupon();
         drawGraph();
+        drawRiderScene();
         updateReadouts();
       }
 
@@ -3080,23 +3398,164 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     }
   }
 
-  function initBendSection() {
+  /* Page bend test lifecycle: same idea as the 3D viewer above. */
+  let bendIO = null;
+  function activateBendTest() {
+    const host = $("bt-page");
+    if (!host || bendPage) return;
+    const go = () => { if (!bendPage) bendPage = createBendTest(host, { modal: false }); };
     try {
-      const host = $("bt-page");
-      if (!host) return;
+      if (host.classList.contains("bt-ready") || !("IntersectionObserver" in window)) { go(); return; } // built before: rebuild straight away
       host.replaceChildren(h("p", { class: "bt-wait" }, "Loading the bend test…"));
-      const go = () => { if (!bendPage) bendPage = createBendTest(host, { modal: false }); };
-      if (!("IntersectionObserver" in window)) { go(); return; }
-      const io = new IntersectionObserver(([en]) => {
+      const io = bendIO = new IntersectionObserver(([en]) => {
         if (!en.isIntersecting) return;
         io.disconnect();
+        if (bendIO === io) bendIO = null;
         go();
       }, { rootMargin: "300px 0px" });
       io.observe(host);
     } catch (err) {
-      const host = $("bt-page");
-      if (host) host.replaceChildren(h("p", { class: "bt-unavailable", role: "status" }, "Simulation unavailable on this device."));
+      host.replaceChildren(h("p", { class: "bt-unavailable", role: "status" }, "Simulation unavailable on this device."));
     }
+  }
+  function deactivateBendTest() {
+    if (bendIO) { bendIO.disconnect(); bendIO = null; }
+    if (bendPage) { bendPage.destroy(); bendPage = null; }
+  }
+
+  /* =====================================================================
+     PROJECT FEATURE PANEL
+     The area under the carousel shows one panel per carousel project and
+     follows the active slide. A panel holds the standard overview card
+     (unless the project sets overview: false) plus the project's "features".
+     Only the visible panel runs anything: hidden panels are torn down.
+     ===================================================================== */
+  /* Interactive features a project can list in its "features" field.
+       el:          id of a section already written in the page (moved into the panel)
+       build(host, p):  OR create the feature inside a new empty <section>; return { destroy() }
+       activate / deactivate:  start / stop it when its panel is shown / hidden
+     To add a feature: write a build() here, then add its name to a project's features. */
+  const FEATURE_LIBRARY = {
+    "layup-viewer":   { el: "layup-3d",       activate: activateLayupViewer, deactivate: deactivateLayupViewer },
+    "bend-test":      { el: "bend-test",      activate: activateBendTest,    deactivate: deactivateBendTest },
+    "layup-explorer": { el: "layup-explorer" } // plain HTML/SVG, nothing to pause
+  };
+  const panels = new Map();
+  let shownPanel = null, panelTimer = 0;
+
+  function buildOverview(panel, p, entry) {
+    const fact = (label, value) => h("li", { class: "fp-stat" }, h("span", { class: "fp-stat-label", text: label }), h("span", { class: "fp-stat-val", text: value }));
+    const box = p.model ? h("div", { class: "fp-model" }) : null;
+    const text = h("div", { class: "fp-text" },
+      h("p", { class: "fp-lead", text: p.summary }),
+      p.problem ? [h("h4", { text: "Problem" }), h("p", { text: p.problem })] : null,
+      p.outcome ? [h("h4", { text: "Outcome" }), h("p", { text: p.outcome })] : null,
+      p.tools && p.tools.length ? [h("h4", { text: "Tools" }), h("ul", { class: "tags", "aria-label": "Tools" }, p.tools.map(t => h("li", { text: t })))] : null,
+      learnMore(p, "Read the full case study"));
+    const imgs = p.images || [];
+    panel.append(h("section", { class: "fp-overview", "aria-labelledby": "fp-title-" + p.id },
+      h("p", { class: "eyebrow", text: "Project overview" }),
+      h("h3", { id: "fp-title-" + p.id, text: p.title }),
+      h("p", { class: "meta", text: [metaLine(p), p.categories.map(c => CAT_LABEL[c]).join(", ")].filter(Boolean).join(" · ") }),
+      h("div", { class: "fp-grid" + (box ? "" : " no-visual") }, box, text),
+      h("ul", { class: "fp-stats", "aria-label": "Key facts" },
+        (p.highlights || []).map((t, i) => h("li", { class: "fp-stat" + (i === 0 ? " hot" : "") }, h("span", { class: "fp-stat-label", text: "Key fact" }), h("span", { class: "fp-stat-val", text: t }))),
+        p.period ? fact("When", p.period) : null,
+        p.team ? fact("Team", p.team) : null),
+      imgs.length ? [h("h4", { class: "fp-gallery-title", text: "Gallery" }),
+        h("div", { class: "fp-gallery" }, imgs.map(im => media(Object.assign({ caption: im.alt }, im), "4/3")))] : null));
+    entry.modelBox = box;
+  }
+
+  function renderFeaturePanels() {
+    const wrap = $("feature-panel");
+    if (!wrap) return;
+    SHOWCASE.forEach(p => {
+      let panel = wrap.querySelector('[data-panel="' + p.id + '"]');
+      if (!panel) {
+        panel = h("div", { class: "fp-panel", "data-panel": p.id, role: "region", "aria-label": p.title + ": project details" });
+        wrap.append(panel);
+      }
+      const entry = { p, panel, modelBox: null, feats: [] };
+      if (p.overview !== false) buildOverview(panel, p, entry);
+      (p.features || []).forEach(id => {
+        const def = FEATURE_LIBRARY[id];
+        if (!def) { if (window.console) console.warn("Unknown project feature:", id); return; }
+        let host = def.el ? $(def.el) : null;
+        if (host && host.parentNode !== panel) panel.append(host);
+        if (!host) { host = h("section", { class: "fp-feature", "data-feature": id }); panel.append(host); }
+        entry.feats.push({ def, host, inst: null });
+      });
+      panel.hidden = true;
+      panels.set(p.id, entry);
+    });
+  }
+  function activatePanel(e) {
+    if (e.modelBox) fillModel(e.modelBox, e.p, { zoom: false, autoRotate: () => false, alive: () => shownPanel === e });
+    e.feats.forEach(f => {
+      try {
+        if (f.def.build) f.inst = f.def.build(f.host, e.p);
+        if (f.def.activate) f.def.activate(f.host, e.p);
+      } catch (err) { if (window.console) console.warn("Project feature failed:", err); }
+    });
+  }
+  function deactivatePanel(e) {
+    if (e.modelBox) { e.modelBox.classList.remove("loaded"); e.modelBox.replaceChildren(); } // unloads <model-viewer>
+    e.feats.forEach(f => {
+      try {
+        if (f.def.deactivate) f.def.deactivate(f.host, e.p);
+        if (f.inst && f.inst.destroy) f.inst.destroy();
+      } catch (err) { /* ignore */ }
+      f.inst = null;
+    });
+  }
+  function showPanel(id, instant) {
+    const next = panels.get(id);
+    if (!next) return;
+    clearTimeout(panelTimer);
+    if (shownPanel === next) { next.panel.classList.remove("is-out"); return; }
+    const swap = () => {
+      if (shownPanel) { shownPanel.panel.hidden = true; shownPanel.panel.classList.remove("is-out"); deactivatePanel(shownPanel); }
+      shownPanel = next;
+      next.panel.hidden = false;
+      activatePanel(next);
+      if (instant || reduced()) return;
+      next.panel.classList.add("is-in");     // start just off to the side…
+      void next.panel.offsetWidth;
+      next.panel.classList.remove("is-in");  // …then glide and fade in
+    };
+    if (shownPanel && !instant && !reduced()) {
+      shownPanel.panel.classList.add("is-out"); // fade the old panel out first
+      panelTimer = setTimeout(swap, 210);
+    } else swap();
+  }
+
+  /* ---------- Links to a project: #project-<id> ---------- */
+  function hashProjectId() {
+    const m = /^#project-([a-z0-9-]+)$/i.exec(location.hash || "");
+    return m ? m[1] : null;
+  }
+  // Switch the carousel (and its feature panel) to a project. Small coursework projects open their case study.
+  function showProject(id, opts) {
+    opts = opts || {};
+    const p = PROJECTS.find(q => q.id === id);
+    if (!p) return false;
+    if (p.size === "small") { if (!dialog.open) openCase(p, null); return true; }
+    const slides = slidesAll(), i = slides.findIndex(sl => sl._p.id === id);
+    if (i < 0) return false;
+    if (slides[i].hidden) applyFilter("all");
+    if (i !== scIndex) goTo(i, i > scIndex ? 1 : -1, !!opts.silent, !!opts.instant);
+    return true;
+  }
+  function initProjectLinks() {
+    const route = fromLoad => {
+      const id = hashProjectId();
+      if (!id || !showProject(id, { silent: true })) return;
+      const p = PROJECTS.find(q => q.id === id);
+      if (!fromLoad && p.size !== "small") $("showcase").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
+    };
+    window.addEventListener("hashchange", () => route(false));
+    route(true);
   }
 
   /* ---------- FILTERS ---------- */
@@ -3124,6 +3583,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     });
     const slides = slidesAll(), vis = slidesVisible();
     $("showcase").hidden = vis.length === 0;
+    $("feature-panel").hidden = vis.length === 0;
     if (vis.length && (scIndex < 0 || slides[scIndex].hidden)) goTo(slides.indexOf(vis[0]), 1, true);
     else updateCarouselUI(false);
     $("coursework").hidden = !COURSEWORK.some(matches);
@@ -3156,7 +3616,12 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       btHost ? section("Virtual 3-point bend test", btHost) : null,
       p.images && p.images.length ? section("Images", h("div", { class: "cs-images" },
         p.images.map(im => media(Object.assign({ caption: im.alt }, im), "4/3")))) : null,
-      p.id === "snowboard" ? h("p", {}, h("a", { href: "#layup-explorer", onclick: () => closeCase(false) }, "Try the interactive layup explorer →")) : null
+      p.id === "snowboard" ? h("p", {}, h("a", { href: "#layup-explorer", onclick: e => {
+        e.preventDefault();
+        closeCase(false);
+        showProject("snowboard", { instant: true });   // the explorer lives in the thesis panel
+        requestAnimationFrame(() => $("layup-explorer").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }));
+      } }, "Try the interactive layup explorer →")) : null
     );
     if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
     document.documentElement.classList.add("modal-open");
@@ -3527,15 +3992,15 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
   renderTimeline();
   renderSkills();
   initExplorer();
+  renderFeaturePanels();   // before the carousel: each slide switches its panel
   initShowcase();
-  initLayupSection();
-  initBendSection();
   applyFilter("all");
   $("filter-status").textContent = "";
   initNav();
   initReveal();
   initHeroCanvas();
   initParallax();
+  initProjectLinks();
 
   /* =====================================================================
      🥚 EASTER EGG SLOT
