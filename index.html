@@ -274,12 +274,24 @@ const SKILLS = [
    thickness in mm, density in g/cm³ (cured ply incl. resin)       */
 const LAYUP_MATERIALS = {
   flax:   { label: "Flax",   thickness: 0.30, density: 1.30, colour: "#D9B77A", tone: "dark"  },
-  glass:  { label: "Glass",  thickness: 0.25, density: 1.90, colour: "#C9D1C6", tone: "dark"  },
+  glass:  { label: "Glass",  thickness: 0.25, density: 1.90, colour: "#AFC0CC", tone: "dark"  },
   carbon: { label: "Carbon", thickness: 0.20, density: 1.55, colour: "#2C323C", tone: "light" }
 };
 const LAYUP_EXAMPLE = [
   { mat: "glass", ang: 0 }, { mat: "flax", ang: 45 }, { mat: "flax", ang: -45 }, { mat: "flax", ang: 0 }
 ];
+
+/* ---------- DESIGN COLOURS (one per design, used everywhere) ----------
+   Keyed by the design id used in LAYUPS_3D, BEND_TESTS and FLAX_BENEFITS.
+   Used for the tabs/chips, the "Energy to make" bars and every graph.
+   line = "solid" | "dashed" | "dotted" | "dashdot", so the designs stay
+   distinguishable without relying on colour alone.                    */
+const DESIGN_STYLES = {
+  "glass":       { colour: "#8A8677", line: "solid"   },  // warm grey
+  "flax":        { colour: "#14532D", line: "dashed"  },  // forest green
+  "flax-glass":  { colour: "#2F5D8A", line: "dotted"  },  // alpine blue
+  "flax-carbon": { colour: "#22231C", line: "dashdot" }   // charcoal
+};
 
 /* ---------- EXPLODED SNOWBOARD VIEWER: board shape ----------
    A generic twin-tip board shape, NOT my thesis board's dimensions.
@@ -339,8 +351,7 @@ const LAYUPS_3D = [
    failure     "tension"     = a crack opens on the bottom (tension) face
                "compression" = the top face crushes under the loading nose
    layup       id of the LAYUPS_3D entry above, used for the ply-layer view
-   (Graph colours are automatic: the selected coupon is forest green and
-    the others are muted neutrals, each with its own dash pattern.)
+   (Graph and tab colours come from DESIGN_STYLES, matched by id.)
    placeholder true shows the "Illustrative values, not test results" note  */
 const BEND_TESTS = [
   { id: "glass",       label: "Glass baseline", placeholder: true, layup: "glass",
@@ -371,14 +382,14 @@ const BEND_PLY_MODULI = {
    One entry per design (shown in this order).
    energy       energy needed to produce the laminate, in FLAX_ENERGY_UNIT
    damping      damping ratio ζ (0.02 = 2 %). Higher = vibration dies out faster.
-   colour       bar / line colour: #14532D for flax designs, #8A8677 for glass
-   placeholder  true shows the "Illustrative values" note             */
+   placeholder  true shows the "Illustrative values" note
+   (Bar and line colours come from DESIGN_STYLES, matched by id.)     */
 const FLAX_ENERGY_UNIT = "MJ/kg";
 const FLAX_BENEFITS = [
-  { id: "glass",       label: "Glass baseline", energy: 45, damping: 0.012, colour: "#8A8677", placeholder: true },
-  { id: "flax",        label: "Pure flax",      energy: 18, damping: 0.040, colour: "#14532D", placeholder: true },
-  { id: "flax-glass",  label: "Flax–glass",     energy: 30, damping: 0.028, colour: "#14532D", placeholder: true },
-  { id: "flax-carbon", label: "Flax–carbon",    energy: 36, damping: 0.032, colour: "#14532D", placeholder: true }
+  { id: "glass",       label: "Glass baseline", energy: 45, damping: 0.012, placeholder: true },
+  { id: "flax",        label: "Pure flax",      energy: 18, damping: 0.040, placeholder: true },
+  { id: "flax-glass",  label: "Flax–glass",     energy: 30, damping: 0.028, placeholder: true },
+  { id: "flax-carbon", label: "Flax–carbon",    energy: 36, damping: 0.032, placeholder: true }
 ];
 /* Vibration drawn in the animation and the decay graph (illustrative):
    frequencyHz = board's first bending frequency, graphSeconds = graph length */
@@ -390,16 +401,20 @@ const VIBRATION = { frequencyHz: 6, graphSeconds: 2 };
 /* ---------- Design tokens: "Flax cream + deep forest" ----------
    --bg        page background (flax cream)
    --surface   raised surfaces: cards, panels, modals, the scrolled nav
-   --forest    the one accent: highlighted words, primary buttons, links,
-               active nav, selected chips, counters, labels, icons, focus
+   --forest    primary brand accent: primary buttons, highlighted words in
+               headings, woven project titles, selected tabs, focus
+   --blue      secondary "engineering / data" accent: small uppercase labels,
+               stat counters, timeline, icons, text links, topo index lines
    WCAG AA contrast on --bg / --surface: ink 13:1, ink-soft 5.7:1,
-   forest 7.5:1; white on forest 9.1:1, white on forest-hover 6.5:1,
-   forest on the selected-chip green 7.1:1.
+   forest 7.5:1; blue 5.7:1 on --bg, 6.2:1 on --surface, 5.4:1 on
+   --blue-tint; blue-hover 7.6:1; white on forest 9.1:1, white on
+   forest-hover 6.5:1, forest on the selected-chip green 7.1:1.
    Breakpoints: desktop ≥1024px · tablet 768–1023px · phone <768px      */
 :root{
   --bg:#F0E9DA; --surface:#F7F3EA; --surface-2:#FBF8F2;
   --ink:#22231C; --ink-soft:#5D5B4E; --muted:#8A8677;
   --forest:#14532D; --forest-hover:#1B6B3A; --chip:#DCE6D6;
+  --blue:#2F5D8A; --blue-hover:#244A6E; --blue-tint:#DCE6F0;
   /* older names, kept so every rule below picks up the new palette */
   --ice:var(--bg); --navy:var(--ink);
   --orange:var(--forest); --orange-text:var(--forest); --orange-ink:var(--forest);
@@ -425,8 +440,8 @@ body{margin:0;font-family:var(--font);font-size:clamp(1rem,.96rem + .2vw,1.0625r
 .topo canvas{position:absolute;left:0;top:0;display:block;opacity:0;transition:opacity .8s ease;will-change:transform}
 .topo.ready canvas{opacity:1}
 img{max-width:100%;display:block}
-a{color:var(--orange-ink);text-underline-offset:3px;text-decoration-thickness:1.5px}
-a:hover{color:var(--forest-hover)}
+a{color:var(--blue);text-underline-offset:3px;text-decoration-thickness:1.5px}
+a:hover{color:var(--blue-hover)}
 h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0 0 .5em;letter-spacing:-.01em}
 h4{font-family:var(--font);margin:0 0 .5em}
 h2{font-size:clamp(2rem,4.5vw,3rem)}
@@ -441,8 +456,10 @@ p{margin:0 0 1em}
 .section-head{max-width:820px;margin-bottom:2.5rem}
 .section-head p{color:var(--ink-soft)}
 /* small uppercase letter-spaced label with a forest tick */
-.eyebrow{display:flex;align-items:center;gap:.6rem;font:700 .76rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--forest);margin:0 0 .9rem}
-.eyebrow::before{content:"";width:20px;height:2px;border-radius:2px;background:var(--orange);flex:none}
+.eyebrow{display:flex;align-items:center;gap:.6rem;font:700 .76rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin:0 0 .9rem}
+.eyebrow::before{content:"";width:20px;height:2px;border-radius:2px;background:var(--blue);flex:none}
+/* design colour key: a short line in the design's colour and line style */
+.dkey{display:inline-block;width:24px;height:10px;flex:none;vertical-align:middle;margin-right:.45rem}
 /* giant editorial section titles */
 .display{font-size:clamp(3.2rem,11vw,8.5rem);font-weight:500;line-height:.92;letter-spacing:-.035em;margin:0 0 .2em}
 .section-sub{font:500 clamp(1.4rem,3vw,2.1rem)/1.25 var(--serif);color:var(--navy);margin:0 0 .6em;max-width:28ch}
@@ -484,6 +501,7 @@ p{margin:0 0 1em}
 .site-header.scrolled{background:rgba(247,243,234,.97);border-bottom-color:var(--line);box-shadow:0 4px 20px rgba(74,58,30,.06)}
 .header-inner{height:var(--header-h);display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .brand{display:inline-flex;align-items:center;gap:.65rem;font:600 1.15rem var(--serif);color:var(--navy);text-decoration:none;white-space:nowrap}
+.brand:hover{color:var(--navy)}
 .brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--forest);color:var(--surface);font:700 .95rem var(--serif);letter-spacing:.02em}
 .nav-toggle{display:none}
 .nav-list{display:flex;align-items:center;gap:.25rem;list-style:none;margin:0;padding:0}
@@ -531,8 +549,6 @@ p{margin:0 0 1em}
 .tagline{font:500 clamp(1.4rem,2.8vw,1.95rem)/1.3 var(--serif);color:var(--navy);margin-bottom:.8em;max-width:30ch}
 .lede{font-size:clamp(1.05rem,1rem + .3vw,1.15rem);font-weight:400;color:var(--ink-soft);max-width:56ch;margin-bottom:2rem}
 .actions{display:flex;flex-wrap:wrap;gap:.75rem}
-.status-pill{display:inline-flex;align-items:center;gap:.55rem;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.4rem .9rem .4rem .7rem;font-size:.88rem;font-weight:600;color:var(--ink-soft);box-shadow:var(--shadow-sm);margin-bottom:1.5rem}
-.status-dot{width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(20,83,45,.16)}
 @media (max-width:767px){#ply-canvas{opacity:.5;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.4) 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.4) 100%)}}
 
 /* ---------- Media placeholders ---------- */
@@ -563,7 +579,7 @@ p{margin:0 0 1em}
 .stats{padding:0 0 clamp(3rem,7vw,5rem)}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;list-style:none;margin:0;padding:0}
 .stat{border-radius:var(--radius);padding:1.6rem 1.4rem;box-shadow:var(--shadow-sm)}
-.stat-num{display:block;font:600 clamp(2.1rem,4.2vw,3rem)/1 var(--serif);color:var(--orange-text);letter-spacing:-.02em;margin-bottom:.6rem;font-variant-numeric:lining-nums tabular-nums}
+.stat-num{display:block;font:600 clamp(2.1rem,4.2vw,3rem)/1 var(--serif);color:var(--blue);letter-spacing:-.02em;margin-bottom:.6rem;font-variant-numeric:lining-nums tabular-nums}
 .stat-label{display:block;color:var(--ink-soft);font-size:.97rem;line-height:1.4}
 @media (max-width:1023px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:479px){.stats-grid{grid-template-columns:1fr}}
@@ -641,7 +657,7 @@ p{margin:0 0 1em}
 .card h3{font-size:clamp(1.35rem,1.2rem + .5vw,1.55rem);margin-bottom:.35rem}
 .card .meta{font-size:.9rem;color:var(--ink-soft);margin-bottom:.8rem}
 .card p.summary{color:var(--ink-soft);margin-bottom:.9rem}
-.card .icon{width:44px;height:44px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:1rem;color:var(--orange)}
+.card .icon{width:44px;height:44px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:1rem;color:var(--blue)}
 .card-open::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .card-open:focus-visible{outline:none}
 .project-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.25rem}
@@ -669,7 +685,7 @@ p{margin:0 0 1em}
 .fp-model model-viewer{position:absolute;inset:0;width:100%;height:100%;background:transparent;--poster-color:transparent}
 .fp-model > .media,.fp-model > .tap3d{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;border:0;box-shadow:none}
 .fp-model:not(.loaded) .model-hint{display:none}
-.fp-text h4{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--orange-ink);margin:1.1rem 0 .4rem}
+.fp-text h4{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin:1.1rem 0 .4rem}
 .fp-text p{color:var(--ink-soft)}
 .fp-text p.fp-lead{color:var(--navy);font-size:clamp(1.05rem,1rem + .3vw,1.15rem)}
 .fp-text .tags{margin-bottom:.6rem}
@@ -678,7 +694,7 @@ p{margin:0 0 1em}
 .fp-stat-label{display:block;font:700 .72rem/1.3 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.3rem}
 .fp-stat-val{display:block;font:600 1.2rem/1.25 var(--serif);color:var(--navy)}
 .fp-stat.hot .fp-stat-val{color:var(--orange-ink)}
-.fp-gallery-title{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--orange-ink);margin:1.8rem 0 .7rem}
+.fp-gallery-title{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin:1.8rem 0 .7rem}
 .fp-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:.8rem}
 .fp-feature{margin-top:clamp(2rem,4vw,3rem)}
 @media (max-width:767px){.fp-grid{grid-template-columns:1fr}}
@@ -687,7 +703,7 @@ p{margin:0 0 1em}
 .board3d{border-radius:var(--radius);padding:clamp(1.2rem,3.5vw,2.4rem);box-shadow:var(--shadow);margin-top:clamp(3rem,6vw,4.5rem)}
 .board3d h3{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:500}
 .lv-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:1.2rem 0 1rem}
-.lv-tab{font:700 .92rem var(--font);padding:.55rem 1rem;border-radius:999px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.lv-tab{display:inline-flex;align-items:center;font:700 .92rem var(--font);padding:.55rem 1rem;border-radius:999px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
 .lv-tab:hover{border-color:var(--navy)}
 .lv-tab[aria-pressed="true"]{background:var(--chip);border-color:var(--forest);color:var(--forest)}
 .lv-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,310px);gap:clamp(1rem,2.5vw,1.6rem);align-items:start}
@@ -711,23 +727,45 @@ p{margin:0 0 1em}
 .lv-zoom button:hover{border-color:var(--orange)}
 .lv:not(.lv-ready) .lv-zoom{display:none}
 .lv-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.9rem}
-.lv-toggle{min-width:8.5rem}
-.lv-toggle[aria-pressed="true"]{background:var(--chip);border-color:var(--forest);color:var(--forest)}
-.lv-toggle[aria-pressed="true"]:hover{background:var(--chip);color:var(--forest)}
-.lv-toggle .ico{color:var(--orange)}
 .lv-hint{font-size:.85rem;color:var(--ink-soft);margin:0}
 .lv-stats{margin-top:.9rem}
-.lv-side h4{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 .5rem}
+/* explode slider: assembled (left) → exploded (right) */
+.lv-slider{flex:1 1 100%;min-width:0}
+.lv-range{--p:0%;-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;background:transparent;cursor:grab;touch-action:manipulation}
+.lv-range:active{cursor:grabbing}
+.lv-range:focus{outline:none}
+.lv-range:disabled{opacity:.45;cursor:not-allowed}
+.lv-range::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--forest) 0 var(--p),rgba(34,35,28,.14) var(--p) 100%)}
+.lv-range::-moz-range-track{height:10px;border-radius:999px;background:rgba(34,35,28,.14)}
+.lv-range::-moz-range-progress{height:10px;border-radius:999px;background:var(--forest)}
+.lv-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:32px;height:32px;margin-top:-11px;border-radius:50%;border:3px solid #FFFFFF;cursor:grab;
+  background:linear-gradient(90deg,transparent 36%,rgba(255,255,255,.75) 36% 44%,transparent 44% 56%,rgba(255,255,255,.75) 56% 64%,transparent 64%) center/100% 42% no-repeat,var(--forest);
+  box-shadow:0 2px 8px rgba(20,83,45,.35),0 0 0 1px rgba(20,83,45,.35);transition:transform .15s ease,box-shadow .15s ease}
+.lv-range::-moz-range-thumb{width:26px;height:26px;border-radius:50%;border:3px solid #FFFFFF;cursor:grab;
+  background:linear-gradient(90deg,transparent 36%,rgba(255,255,255,.75) 36% 44%,transparent 44% 56%,rgba(255,255,255,.75) 56% 64%,transparent 64%) center/100% 42% no-repeat,var(--forest);
+  box-shadow:0 2px 8px rgba(20,83,45,.35),0 0 0 1px rgba(20,83,45,.35);transition:transform .15s ease,box-shadow .15s ease}
+.lv-range:not(:disabled):hover::-webkit-slider-thumb{transform:scale(1.08);box-shadow:0 2px 8px rgba(20,83,45,.35),0 0 0 7px rgba(20,83,45,.14)}
+.lv-range:not(:disabled):hover::-moz-range-thumb{transform:scale(1.08);box-shadow:0 2px 8px rgba(20,83,45,.35),0 0 0 7px rgba(20,83,45,.14)}
+.lv-range:not(:disabled):active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.14);background-color:var(--forest-hover)}
+.lv-range:not(:disabled):active::-moz-range-thumb{cursor:grabbing;transform:scale(1.14)}
+.lv-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--forest)}
+.lv-range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--forest)}
+.lv-ends{display:flex;justify-content:space-between;gap:1rem;margin-top:-.15rem}
+.lv-end{background:none;border:0;padding:.3rem .15rem;font:800 .74rem/1.3 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);cursor:pointer;border-radius:6px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.lv-end:hover{color:var(--blue-hover);text-decoration:underline;text-underline-offset:3px}
+.lv-end:disabled{opacity:.45;cursor:not-allowed;text-decoration:none}
+.lv-side h4{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin:0 0 .5rem}
 .lv-layers{list-style:none;margin:0;padding:0;display:grid;gap:.3rem;max-height:560px;overflow:auto}
 .lv-layer{width:100%;display:grid;grid-template-columns:auto 1fr;gap:.05rem .6rem;align-items:center;text-align:left;background:rgba(251,248,242,.8);border:1px solid var(--line);border-radius:10px;padding:.45rem .7rem;cursor:pointer;color:var(--navy);font:inherit;transition:border-color .15s,box-shadow .15s}
-.lv-layer .swatch{grid-row:span 2}
+.lv-layer .swatch-ply{grid-row:span 2}
+.swatch-ply{display:block;width:18px;height:18px;flex:none}
 .lv-layer-name{font-weight:700;font-size:.9rem;line-height:1.3}
 .lv-layer-meta{font-size:.8rem;line-height:1.3;color:var(--ink-soft)}
 .lv-layer:hover,.lv-layer.is-hl{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
 .lv-layer[aria-pressed="true"]{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--orange)}
 .lv-note{font-size:.82rem;color:var(--ink-soft);margin:.8rem 0 0}
 @media (max-width:1023px){.lv-main{grid-template-columns:1fr}.lv-layers{grid-template-columns:repeat(2,1fr);max-height:none}}
-@media (max-width:767px){.lv-stage{aspect-ratio:4/3}.lv-layers{grid-template-columns:1fr}.lv-zoom{display:none!important}.lv-toggle{flex:1 1 100%}}
+@media (max-width:767px){.lv-stage{aspect-ratio:4/3}.lv-layers{grid-template-columns:1fr}.lv-zoom{display:none!important}.lv-end{padding:.55rem .15rem;min-height:44px}}
 
 /* ---------- Layup explorer (frosted panel) ---------- */
 .explorer{border-radius:var(--radius);padding:0;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;margin-top:clamp(3rem,6vw,4.5rem)}
@@ -748,7 +786,7 @@ p{margin:0 0 1em}
 .explorer-grid{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:clamp(1.25rem,3vw,2.2rem);margin-top:1.5rem}
 .explorer-controls{min-width:0}
 .explorer fieldset{border:0;margin:0 0 1.1rem;padding:0;min-width:0}
-.explorer legend{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.55rem;padding:0}
+.explorer legend{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.55rem;padding:0}
 .seg{display:flex;flex-wrap:wrap;gap:.4rem}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -757,7 +795,7 @@ p{margin:0 0 1em}
 .seg input:focus-visible + span{outline:3px solid var(--forest);outline-offset:2px}
 .swatch{width:12px;height:12px;border-radius:3px;border:1px solid rgba(34,35,28,.35);flex:none}
 .explorer-buttons{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.2rem}
-.ply-list-wrap h4{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 .5rem}
+.ply-list-wrap h4{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin:0 0 .5rem}
 .ply-list{list-style:none;margin:0;padding:0;display:grid;gap:.35rem;max-height:260px;overflow:auto}
 .ply-list li{display:flex;align-items:center;gap:.6rem;background:rgba(251,248,242,.8);border:1px solid var(--line);border-radius:10px;padding:.4rem .5rem .4rem .7rem;font-size:.92rem}
 .ply-list .n{font-variant-numeric:tabular-nums;color:var(--ink-soft);width:1.6rem}
@@ -827,7 +865,6 @@ p{margin:0 0 1em}
 .bt-compare thead th{font-size:.72rem;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
 .bt-compare tbody th{font-weight:600;white-space:nowrap}
 .bt-compare tr.is-active th,.bt-compare tr.is-active td{font-weight:800;background:var(--chip)}
-.bt-key{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:.45rem}
 .bt-formula{font-size:.86rem;color:var(--ink-soft);margin:1rem 0 0}
 .bt-note{font-size:.82rem;color:var(--ink-soft);margin:.4rem 0 0}
 .bt-note .illustrative{margin:0 .4rem 0 0}
@@ -849,21 +886,19 @@ html.bt-holding,html.bt-holding body{-webkit-user-select:none;user-select:none}
 .why{border-radius:var(--radius);padding:clamp(1.2rem,3.5vw,2.4rem);box-shadow:var(--shadow);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.why{background:var(--glass-strong)}}
 .why h3{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:500;margin-bottom:.2em}
-.why-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(1rem,2.5vw,1.6rem);margin-top:1.4rem}
+.why-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(1rem,2.5vw,1.6rem);margin-top:1.4rem;align-items:start} /* each card sizes to its content */
 .why-card{display:flex;flex-direction:column;min-width:0;background:rgba(251,248,242,.78);border:1px solid var(--line);border-radius:var(--radius-sm);padding:clamp(1rem,2.5vw,1.5rem)}
 .why-card h4{font:600 clamp(1.2rem,1.1rem + .4vw,1.4rem)/1.2 var(--serif);margin:0 0 1.1rem}
-.why-take{margin:auto 0 0;padding-top:1.1rem;font-weight:700;color:var(--navy)}
-.why-take::before{content:"→ ";color:var(--orange-ink)}
+.why-take{margin:1.1rem 0 0;font-weight:700;color:var(--navy)}
+.why-take::before{content:"→ ";color:var(--blue)}
 .gauges{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
 .gauge-top{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;font-size:.92rem;font-weight:700}
+.gauge-name{display:inline-flex;align-items:center}
 .gauge-val{font:600 1.2rem/1 var(--serif);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .gauge-val small{font:700 .74rem var(--font);color:var(--ink-soft)}
 .gauge-track{display:block;height:14px;margin-top:.35rem;border-radius:999px;background:rgba(34,35,28,.08);overflow:hidden}
 .gauge-fill{display:block;height:100%;width:0;border-radius:inherit;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
 .why-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .8rem}
-.why-chips .lv-tab{display:inline-flex;align-items:center}
-.why-chips .bt-key{margin-right:.45rem}
-.why-chips .lv-tab[aria-pressed="true"] .bt-key{box-shadow:0 0 0 1.5px var(--white)}
 .why-vis{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.8rem}
 .ride-stage,.decay-wrap{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 .ride-stage{background:linear-gradient(180deg,#FBF8F2 0%,#EEE7D6 100%)}
@@ -892,16 +927,16 @@ html.bt-holding,html.bt-holding body{-webkit-user-select:none;user-select:none}
 
 /* ---------- Experience timeline ---------- */
 .timeline{list-style:none;margin:0;padding:0;position:relative;max-width:860px}
-.timeline::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:2px;background:linear-gradient(var(--forest),rgba(20,83,45,.2))}
+.timeline::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:2px;background:linear-gradient(var(--blue),rgba(47,93,138,.2))}
 .tl-item{position:relative;padding-left:3rem;margin-bottom:1rem}
-.tl-item::before{content:"";position:absolute;left:3px;top:1.55rem;width:18px;height:18px;border-radius:50%;background:var(--surface-2);border:4px solid var(--orange)}
+.tl-item::before{content:"";position:absolute;left:3px;top:1.55rem;width:18px;height:18px;border-radius:50%;background:var(--surface-2);border:4px solid var(--blue)}
 .tl-card{border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden}
 .tl-item h3{margin:0;font-size:inherit;font-family:var(--font)}
 .tl-toggle{width:100%;display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem;align-items:center;text-align:left;background:none;border:0;padding:1.25rem 1.4rem;cursor:pointer;color:var(--navy);font:inherit}
 .tl-toggle:hover{background:rgba(34,35,28,.03)}
 .tl-role{font:600 clamp(1.2rem,1.1rem + .4vw,1.35rem)/1.25 var(--serif)}
 .tl-org{display:block;font-weight:600;color:var(--ink-soft);font-size:.98rem;margin-top:.2rem}
-.tl-period{font-size:.85rem;font-weight:800;color:var(--orange-ink);background:var(--ice);border:1px solid var(--line);padding:.3rem .75rem;border-radius:999px;white-space:nowrap}
+.tl-period{font-size:.85rem;font-weight:800;color:var(--blue);background:var(--blue-tint);border:1px solid rgba(47,93,138,.18);padding:.3rem .75rem;border-radius:999px;white-space:nowrap}
 .tl-chevron{grid-column:2;justify-self:end;width:30px;height:30px;border-radius:50%;border:1px solid var(--line-strong);display:grid;place-items:center;transition:transform .2s ease}
 .tl-toggle[aria-expanded="true"] .tl-chevron{transform:rotate(180deg)}
 .tl-panel{padding:0 1.4rem 1.3rem}
@@ -925,7 +960,7 @@ html.bt-holding,html.bt-holding body{-webkit-user-select:none;user-select:none}
 .edu{border-radius:var(--radius);padding:1.6rem;box-shadow:var(--shadow-sm)}
 .edu h3{font-size:clamp(1.4rem,1.25rem + .5vw,1.6rem);margin-bottom:.2rem}
 .edu .meta{color:var(--ink-soft);margin-bottom:.8rem}
-.edu .years{font:800 .76rem/1.4 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--orange-ink);margin-bottom:.6rem}
+.edu .years{font:800 .76rem/1.4 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:.6rem}
 .edu ul{margin:0;padding-left:1.1rem;color:var(--ink-soft)}
 @media (max-width:767px){.edu-grid{grid-template-columns:1fr}}
 
@@ -963,7 +998,7 @@ dialog.modal::backdrop{background:rgba(34,35,28,.45);backdrop-filter:blur(5px);-
 .cs-hero > .media,.cs-hero > .tap3d{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;border:0;box-shadow:none}
 .cs-hero:not(.loaded) .model-hint{display:none}
 .cs-section{margin-bottom:1.8rem}
-.cs-section h3{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--orange-ink);margin-bottom:.6rem;display:flex;align-items:center;gap:.6rem}
+.cs-section h3{font:800 .78rem/1.4 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin-bottom:.6rem;display:flex;align-items:center;gap:.6rem}
 .cs-section h3::after{content:"";flex:1;height:1px;background:var(--line)}
 .cs-section p,.cs-section li{color:var(--ink)}
 .cs-section ul{padding-left:1.15rem;margin:0}
@@ -1026,7 +1061,6 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     <canvas id="ply-canvas" aria-hidden="true"></canvas>
     <div class="container hero-inner">
       <div class="hero-copy">
-        <p class="status-pill"><span class="status-dot" aria-hidden="true"></span>Open to graduate roles · 2027</p>
         <p class="eyebrow">M.A.I. Mechanical &amp; Manufacturing Engineering · Trinity College Dublin</p>
         <h1 id="hero-title" data-parallax="8">Conor Macfeely</h1>
         <p class="tagline">Mechanical engineer: <em>composites, simulation</em> and making things.</p>
@@ -1360,6 +1394,28 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     return el;
   }
   const pad = n => String(n).padStart(2, "0");
+
+  /* ---------- design colours + line styles (from DESIGN_STYLES) ---------- */
+  // dash patterns in multiples of the line width (round caps turn ~0 dashes into dots)
+  const DASH_UNITS = { solid: [], dashed: [4, 2.6], dotted: [0.01, 2.6], dashdot: [5, 2.4, 0.01, 2.4] };
+  const FALLBACK_COLOURS = ["#8A8677", "#14532D", "#2F5D8A", "#22231C"];
+  const FALLBACK_LINES = ["solid", "dashed", "dotted", "dashdot"];
+  function designStyle(id, i) {
+    const st = (typeof DESIGN_STYLES !== "undefined" && DESIGN_STYLES[id]) || {};
+    const k = (i || 0) % 4;
+    return { colour: st.colour || FALLBACK_COLOURS[k], line: DASH_UNITS[st.line] ? st.line : FALLBACK_LINES[k] };
+  }
+  const dashFor = (line, lw) => (DASH_UNITS[line] || []).map(v => v * lw);
+  // small inline key: a line in the design's colour and line style
+  function designKey(id, i) {
+    const st = designStyle(id, i);
+    const svg = s("svg", { class: "dkey", viewBox: "0 0 24 10", width: "24", height: "10", "aria-hidden": "true", focusable: "false" });
+    const ln = s("line", { x1: "2", y1: "5", x2: "22", y2: "5", stroke: st.colour, "stroke-width": "2.6", "stroke-linecap": "round" });
+    const d = dashFor(st.line, 1.6);
+    if (d.length) ln.setAttribute("stroke-dasharray", d.join(" "));
+    svg.append(ln);
+    return svg;
+  }
 
   /* ---------- images with tidy placeholders ---------- */
   function media(item, ratio) {
@@ -2054,6 +2110,18 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
   }
   const swatchOf = L => (L.kind === "ply" ? (LAYUP_MATERIALS[L.mat] || {}).colour || "#ccc" : PLAIN[L.kind]);
   const metaOf = L => [L.material, L.angle == null ? null : "fibres at " + angText(L.angle), fmtT(L.t)].filter(Boolean).join(" · ");
+  // layer-list swatch: the material colour plus a short line at the fibre angle (0° = along the board)
+  function plySwatch(L) {
+    const svg = s("svg", { class: "swatch-ply", viewBox: "0 0 18 18", width: "18", height: "18", "aria-hidden": "true", focusable: "false" });
+    svg.append(s("rect", { x: "0.75", y: "0.75", width: "16.5", height: "16.5", rx: "3.5", fill: swatchOf(L), stroke: "rgba(34,35,28,.45)", "stroke-width": "1" }));
+    if (L.kind === "ply" && L.angle != null) {
+      const a = L.angle * Math.PI / 180, dx = Math.cos(a) * 6, dy = -Math.sin(a) * 6;
+      const light = (LAYUP_MATERIALS[L.mat] || {}).tone === "light";
+      svg.append(s("line", { x1: (9 - dx).toFixed(2), y1: (9 - dy).toFixed(2), x2: (9 + dx).toFixed(2), y2: (9 + dy).toFixed(2),
+        stroke: light ? "#FFFFFF" : "#22231C", "stroke-width": "1.8", "stroke-linecap": "round" }));
+    }
+    return svg;
+  }
 
   /* ----- procedural textures (plan view: canvas x = along the board) ----- */
   function withAngle(g, W, H, angle, fn) {
@@ -2061,38 +2129,43 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     fn(Math.hypot(W, H) / 2 + 8);
     g.restore();
   }
+  /* Fibres are drawn coarse enough (~1 cm apart on the real board) to read on
+     screen as hatching, so each ply's angle can be seen in the 3D view.       */
   function paintFlax(g, W, H, angle, k) {
-    g.fillStyle = "#CDAE76"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#C9A46A"; g.fillRect(0, 0, W, H);
     withAngle(g, W, H, angle, D => {
-      for (let y = -D; y < D; y += 2.6 * k) {
-        g.strokeStyle = "hsla(38," + (30 + Math.random() * 22) + "%," + (36 + Math.random() * 34) + "%," + (0.3 + Math.random() * 0.5) + ")";
-        g.lineWidth = (0.6 + Math.random() * 1.5) * k;
-        const ph = Math.random() * 6.28, amp = Math.random() * 1.3 * k;
-        g.beginPath();
-        for (let x = -D, j = 0; x <= D; x += 28, j++) { const yy = y + Math.sin(x * 0.012 + ph) * amp; j ? g.lineTo(x, yy) : g.moveTo(x, yy); }
-        g.stroke();
+      const step = Math.max(5, 11 * k);
+      for (let y = -D; y < D; y += step) {
+        const ph = Math.random() * 6.28, amp = Math.random() * 1.4 * k;
+        const strand = (dy, style, lw) => {
+          g.strokeStyle = style; g.lineWidth = lw;
+          g.beginPath();
+          for (let x = -D, j = 0; x <= D; x += 28, j++) { const yy = y + dy + Math.sin(x * 0.012 + ph) * amp; j ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+          g.stroke();
+        };
+        strand(0, "hsla(30," + (40 + Math.random() * 15) + "%," + (28 + Math.random() * 10) + "%," + (0.45 + Math.random() * 0.3) + ")", (2 + Math.random() * 1.6) * k);
+        strand(step * 0.5, "hsla(40,60%," + (78 + Math.random() * 10) + "%," + (0.4 + Math.random() * 0.3) + ")", (1 + Math.random() * 1.2) * k);
       }
     });
   }
   function paintGlass(g, W, H, angle, k) {
-    g.fillStyle = "#EEF0EA"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#AFC0CC"; g.fillRect(0, 0, W, H); // pale blue-grey
     withAngle(g, W, H, angle, D => {
-      g.lineWidth = 1 * k; g.strokeStyle = "rgba(255,255,255,0.95)";
-      g.beginPath(); for (let y = -D; y < D; y += 3 * k) { g.moveTo(-D, y); g.lineTo(D, y); } g.stroke();
-      g.strokeStyle = "rgba(115,122,110,0.18)";
-      g.beginPath(); for (let y = -D + 1.5 * k; y < D; y += 3 * k) { g.moveTo(-D, y); g.lineTo(D, y); } g.stroke();
-      g.strokeStyle = "rgba(115,122,110,0.22)"; // fine cross-weave
-      g.beginPath(); for (let x = -D; x < D; x += 6 * k) { g.moveTo(x, -D); g.lineTo(x, D); } g.stroke();
+      const step = Math.max(4, 9 * k);
+      g.lineWidth = 1.8 * k; g.strokeStyle = "rgba(52,74,94,0.5)";
+      g.beginPath(); for (let y = -D; y < D; y += step) { g.moveTo(-D, y); g.lineTo(D, y); } g.stroke();
+      g.lineWidth = 1.4 * k; g.strokeStyle = "rgba(244,248,251,0.8)";
+      g.beginPath(); for (let y = -D + step / 2; y < D; y += step) { g.moveTo(-D, y); g.lineTo(D, y); } g.stroke();
     });
   }
   function paintCarbon(g, W, H, angle, k) {
     g.fillStyle = "#22262D"; g.fillRect(0, 0, W, H);
     withAngle(g, W, H, angle, D => {
-      const c = Math.max(4, 7 * k);
+      const c = Math.max(10, 24 * k);
       for (let y = -D, r = 0; y < D; y += c, r++) {
         for (let x = -D, q = 0; x < D; x += c, q++) {
-          if ((r + q) & 1) { g.fillStyle = "#3A414C"; g.fillRect(x, y, c, c); g.fillStyle = "rgba(255,255,255,0.10)"; g.fillRect(x, y + c * 0.15, c, c * 0.18); }
-          else { g.fillStyle = "#1B1F25"; g.fillRect(x, y, c, c); g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(x + c * 0.15, y, c * 0.18, c); }
+          if ((r + q) & 1) { g.fillStyle = "#3D4450"; g.fillRect(x, y, c, c); g.fillStyle = "rgba(255,255,255,0.16)"; g.fillRect(x, y + c * 0.15, c, c * 0.18); }
+          else { g.fillStyle = "#1A1E24"; g.fillRect(x, y, c, c); g.fillStyle = "rgba(255,255,255,0.08)"; g.fillRect(x + c * 0.15, y, c * 0.18, c); }
         }
       }
     });
@@ -2159,6 +2232,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     opts = opts || {};
     const inModal = !!opts.modal, phone = isPhone();
     let layupId = LAYUPS_3D[0].id, started = false, destroyed = false, api = null, userTouched = false;
+    let sliderTouched = false, inView = false, hinted = false;
 
     // ----- DOM (all of this works before/without 3D: the layer list is the text version) -----
     const root = h("div", { class: "lv" + (inModal ? " lv-in-modal" : "") });
@@ -2166,7 +2240,11 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     const stage = h("div", { class: "lv-stage" });
     const status = h("p", { class: "lv-status", role: "status" });
     const label = h("div", { class: "lv-label", "aria-hidden": "true", hidden: true });
-    const toggleBtn = h("button", { class: "btn btn-secondary btn-sm lv-toggle", type: "button", "aria-pressed": "false", disabled: true });
+    const slider = h("input", { class: "lv-range", type: "range", min: "0", max: "100", step: "0.5", value: "0", disabled: true,
+      "aria-label": "Separate the layers, from assembled to exploded", "aria-valuetext": "Assembled" });
+    const endA = h("button", { class: "lv-end", type: "button", disabled: true, title: "Reset to assembled", "aria-label": "Assemble the board" }, "Assembled");
+    const endE = h("button", { class: "lv-end", type: "button", disabled: true, "aria-label": "Fully explode the board" }, "Exploded");
+    const sliderWrap = h("div", { class: "lv-slider" }, slider, h("div", { class: "lv-ends" }, endA, endE));
     const zoomIn = h("button", { type: "button", "aria-label": "Zoom in" }, "+");
     const zoomOut = h("button", { type: "button", "aria-label": "Zoom out" }, "−");
     const layersList = h("ol", { class: "lv-layers", "aria-label": "Layers, top to bottom" });
@@ -2181,26 +2259,54 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     root.append(tabs,
       h("div", { class: "lv-main" },
         h("div", { class: "lv-stage-wrap" }, stage,
-          h("div", { class: "lv-controls" }, toggleBtn,
-            h("p", { class: "lv-hint", text: touch ? "Swipe sideways to rotate · tap a layer" : "Drag to rotate · hover a layer for details" })),
+          h("div", { class: "lv-controls" }, sliderWrap,
+            h("p", { class: "lv-hint", text: touch ? "Drag the slider to pull the board apart · swipe the board to rotate · tap a layer" : "Drag the slider to pull the board apart · drag the board to rotate · hover a layer for details" })),
           statsRow),
         h("div", { class: "lv-side" }, h("h4", { text: "Layers, top to bottom" }), layersList, note)),
       live);
     host.replaceChildren(root);
-    setToggleLabel(false);
 
-    function setToggleLabel(exploded) {
-      toggleBtn.replaceChildren(h("span", { class: "ico", "aria-hidden": "true" }, exploded ? "⇊ " : "⇅ "), exploded ? "Assemble" : "Explode");
-      toggleBtn.setAttribute("aria-pressed", String(exploded));
+    // slider ↔ explode amount (0 = assembled, 1 = fully exploded)
+    function setSliderUI(v) {
+      const pct = clamp(v, 0, 1) * 100;
+      if (Math.abs(Number(slider.value) - pct) > 0.01) slider.value = String(pct);
+      slider.style.setProperty("--p", pct.toFixed(2) + "%");
+      slider.setAttribute("aria-valuetext", pct < 0.5 ? "Assembled" : pct > 99.5 ? "Fully exploded" : Math.round(pct) + "% exploded");
     }
+    const userSlide = () => { sliderTouched = true; userTouched = true; };
+    slider.addEventListener("input", () => { userSlide(); setSliderUI(Number(slider.value) / 100); if (api) api.setExplode(Number(slider.value) / 100); });
+    slider.addEventListener("keydown", e => {               // bigger keyboard steps than the fine drag step
+      const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20 }[e.key];
+      if (d == null) return;
+      e.preventDefault();
+      slider.value = String(clamp(Number(slider.value) + d, 0, 100));
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    endA.addEventListener("click", () => { userSlide(); if (api) api.animateExplode(0); });
+    endE.addEventListener("click", () => { userSlide(); if (api) api.animateExplode(1); });
+    sliderWrap.addEventListener("dblclick", e => { e.preventDefault(); userSlide(); if (api) api.animateExplode(0); }); // double-click / double-tap resets
+    setSliderUI(0);
+
+    // one gentle "drag me" nudge the first time the viewer is properly in view
+    const hintIO = "IntersectionObserver" in window ? new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return;
+      inView = true; hintIO.disconnect(); maybeHint();
+    }, { threshold: 0.5 }) : null;
+    if (hintIO) hintIO.observe(stage); else inView = true;
+    function maybeHint() {
+      if (hinted || !api || !inView || sliderTouched || reduced()) return;
+      hinted = true;
+      setTimeout(() => { if (api && !sliderTouched && !destroyed) api.hint(); }, 500);
+    }
+
     function renderTabs() {
-      tabs.replaceChildren(...LAYUPS_3D.map(l => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(l.id === layupId), onclick: () => select(l.id) }, l.label)));
+      tabs.replaceChildren(...LAYUPS_3D.map((l, i) => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(l.id === layupId), onclick: () => select(l.id) }, designKey(l.id, i), l.label)));
     }
     function renderLayers() {
       const lay = layupById(layupId), st = stackFor(lay);
       layersList.replaceChildren(...st.map((L, i) => [L, i]).reverse().map(([L, i]) =>
         h("li", {}, h("button", { class: "lv-layer", type: "button", "data-i": String(i), "aria-pressed": "false" },
-          h("i", { class: "swatch", style: "background:" + swatchOf(L), "aria-hidden": "true" }),
+          plySwatch(L),
           h("span", { class: "lv-layer-name", text: L.name }),
           h("span", { class: "lv-layer-meta", text: metaOf(L) })))));
       note.textContent = (lay.placeholder ? "Illustrative layups, not my thesis results. " : "") +
@@ -2232,7 +2338,6 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     layersList.addEventListener("focusin", e => { const b = layerBtn(e); if (b && api) api.listHover(Number(b.dataset.i)); });
     layersList.addEventListener("focusout", () => api && api.listHover(-1));
     layersList.addEventListener("click", e => { const b = layerBtn(e); if (b && api) api.togglePin(Number(b.dataset.i)); });
-    toggleBtn.addEventListener("click", () => { userTouched = true; api && api.toggleExplode(); });
     zoomIn.addEventListener("click", () => api && api.zoomBy(0.88));
     zoomOut.addEventListener("click", () => api && api.zoomBy(1.14));
 
@@ -2259,10 +2364,10 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         api.setStack(stackFor(layupById(layupId)), true);
         root.classList.add("lv-ready");
         status.textContent = "";
-        toggleBtn.disabled = false;
+        slider.disabled = endA.disabled = endE.disabled = false;
+        api.setExplode(Number(slider.value) / 100);
         if (touch) api.focusCanvas();
-        // a gentle one-off "explode" so visitors see what it does (skipped for reduced motion)
-        if (!reduced()) setTimeout(() => { if (api && !userTouched) api.animateExplode(0.6); }, 700);
+        maybeHint(); // a gentle one-off "drag me" nudge (skipped for reduced motion)
       }).catch(() => {
         started = false;
         status.textContent = "The 3D view couldn't load on this device. The layer list shows the full layup.";
@@ -2288,7 +2393,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
 
       const L = BOARD_3D.lengthCm;
       let Wmax = 0; outline.forEach(p => { if (p.w > Wmax) Wmax = p.w; });
-      const EX = BOARD_3D.thicknessExaggeration || 1, GAP = 4.2;
+      const EX = BOARD_3D.thicknessExaggeration || 1, GAP = 10.5; // max gap between layers when fully exploded (cm)
       const texW = phone ? 1024 : 2048, texH = Math.max(64, Math.round(texW * 2 * Wmax / L)), k = texW / 2048;
       const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
@@ -2302,8 +2407,10 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
       shadow.rotation.x = -Math.PI / 2;
       scene.add(shadow);
 
-      const texCache = new Map(), geoCache = new Map();
-      const edgeMat = new THREE.LineBasicMaterial({ color: 0x14532d });
+      const texCache = new Map(), geoCache = new Map(), edgeCache = new Map();
+      // thin darker outline around every layer, so each ply reads as its own sheet
+      const EDGE_COL = { base: 0x111111, core: 0x7a5530, topsheet: 0x9a9484, flax: 0x7a5626, glass: 0x4e6475, carbon: 0x0b0d10 };
+      const HL_COL = 0x14532d;
       function texFor(kind, angle) {
         const key2 = kind + "|" + (angle || 0);
         if (texCache.has(key2)) return texCache.get(key2);
@@ -2324,20 +2431,25 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         if (!geoCache.has(key2)) geoCache.set(key2, slabGeometry(THREE, outline, tv));
         return geoCache.get(key2);
       }
+      function edgeGeoFor(tv) {
+        const key2 = tv.toFixed(4);
+        if (!edgeCache.has(key2)) edgeCache.set(key2, new THREE.EdgesGeometry(geoFor(tv), 30));
+        return edgeCache.get(key2);
+      }
       function matFor(d) {
         const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0 });
         let op = 1;
         if (d.kind === "base") { m.color.set(PLAIN.base); m.roughness = 0.45; }
         else if (d.kind === "topsheet") { m.color.set(PLAIN.topsheet); m.roughness = 0.6; }
         else if (d.kind === "core") { m.map = texFor("wood", 0); m.roughness = 0.75; }
-        else if (d.mat === "glass") { m.map = texFor("glass", d.angle); m.roughness = 0.35; op = 0.82; }
+        else if (d.mat === "glass") { m.map = texFor("glass", d.angle); m.roughness = 0.4; }
         else if (d.mat === "carbon") { m.map = texFor("carbon", d.angle); m.roughness = 0.32; m.metalness = 0.35; }
         else { m.map = texFor("flax", d.angle); m.roughness = 0.8; }
         m.transparent = op < 1; m.opacity = op;
         return { m, op };
       }
 
-      let active = [], leaving = [], explode = 0, explodeAnim = null, totalH = 0, firstFrame = true;
+      let active = [], leaving = [], explode = 0, explodeAnim = null, totalH = 0, spread = 0, firstFrame = true;
       let hoverIdx = -1, listIdx = -1, pinIdx = -1, labelAt = null;
       const target = new THREE.Vector3();
 
@@ -2345,14 +2457,17 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         const tv = d.t * 0.1 * EX; // mm → cm, exaggerated
         const { m, op } = matFor(d);
         const mesh = new THREE.Mesh(geoFor(tv), m);
+        const lineCol = EDGE_COL[d.kind === "ply" ? d.mat : d.kind] != null ? EDGE_COL[d.kind === "ply" ? d.mat : d.kind] : 0x22231c;
+        const line = new THREE.LineSegments(edgeGeoFor(tv), new THREE.LineBasicMaterial({ color: lineCol, transparent: true, opacity: 1 }));
+        mesh.add(line);
         scene.add(mesh);
-        return { def: d, mesh, tv, cur: null, op, born: 0, dying: 0, edges: null };
+        return { def: d, mesh, line, lineCol, tv, cur: null, op, born: 0, dying: 0 };
       }
       function setFade(l, on) { l.mesh.material.transparent = on || l.op < 1; l.mesh.material.needsUpdate = true; }
       function disposeLayer(l) {
         scene.remove(l.mesh);
         l.mesh.material.dispose();
-        if (l.edges) l.edges.geometry.dispose();
+        l.line.material.dispose(); // its geometry is shared (edgeCache)
         l.gone = true;
       }
       function setStack(stack, instant) {
@@ -2367,7 +2482,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         active = stack.map(d => {
           if (d.kind !== "ply" && keep[d.kind]) { keep[d.kind].def = d; return keep[d.kind]; }
           const l = makeLayer(d);
-          if (anim) { l.born = now + 120 + n * 70; setFade(l, true); l.mesh.material.opacity = 0; }
+          if (anim) { l.born = now + 120 + n * 70; setFade(l, true); l.mesh.material.opacity = 0; l.line.material.opacity = 0; }
           n++;
           return l;
         });
@@ -2376,7 +2491,8 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
       }
       function update(dt, now) {
         let busy = false;
-        const e = easeIO(explode), f = reduced() ? 1 : 1 - Math.exp(-dt / 110);
+        // explode is linear in the slider position; the layers follow it with a short smooth lag
+        const e = explode, f = reduced() ? 1 : 1 - Math.exp(-dt / 110);
         let y = 0;
         active.forEach((l, i) => {
           const tgt = y + e * GAP * i;
@@ -2387,16 +2503,20 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
           if (l.born) {
             const p = clamp((now - l.born) / 450, 0, 1);
             l.mesh.material.opacity = p * l.op;
+            l.line.material.opacity = p;
             if (p >= 1) { l.born = 0; setFade(l, false); } else busy = true;
           }
           l.mesh.position.y = l.cur;
         });
         totalH = y;
+        // current height of the whole stack (follows the layers, so the camera eases too)
+        spread = active.length ? active[active.length - 1].cur + active[active.length - 1].tv - active[0].cur : 0;
         leaving.forEach(l => {
           const p = (now - l.dying) / 350;
           l.cur += dt * 0.02;
           l.mesh.position.y = l.cur;
           l.mesh.material.opacity = Math.max(0, 1 - p) * l.op;
+          l.line.material.opacity = Math.max(0, 1 - p);
           if (p >= 1) disposeLayer(l); else busy = true;
         });
         leaving = leaving.filter(l => !l.gone);
@@ -2415,8 +2535,9 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
       const setZoom = z => { zoom = clamp(z, 0.72, 1.4); };
       function radius() {
         const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-        const spread = totalH + easeIO(explode) * GAP * Math.max(0, active.length - 1);
-        return Math.max((L * 0.56) / Math.tan(hf / 2), (spread * 0.62 + Wmax * 0.9) / Math.tan(vf / 2)) * zoom;
+        const sp = Math.max(spread, totalH);
+        return Math.max((L * 0.56) / Math.tan(hf / 2), (sp * 0.66 + Wmax * 0.9) / Math.tan(vf / 2)) * zoom; // fits the full exploded stack
+
       }
       const dist = () => { const p = [...pointers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; };
       const touchNow = () => { lastInteract = performance.now(); };
@@ -2500,8 +2621,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         const m = l.mesh.material;
         m.emissive.setHex(on ? 0x14532d : 0x000000);
         m.emissiveIntensity = on ? 0.3 : 0;
-        if (on && !l.edges) { l.edges = new THREE.LineSegments(new THREE.EdgesGeometry(l.mesh.geometry, 30), edgeMat); l.mesh.add(l.edges); }
-        if (l.edges) l.edges.visible = on;
+        l.line.material.color.setHex(on ? HL_COL : l.lineCol);
       }
       let shown = -1;
       function refresh() {
@@ -2535,14 +2655,18 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         label.style.transform = "translate(" + x.toFixed(0) + "px," + y.toFixed(0) + "px)";
       }
 
-      // ----- explode animation -----
-      function onExplode() {
-        setToggleLabel((explodeAnim ? explodeAnim.to : explode) >= 0.5);
+      // ----- explode amount: set directly by the slider, or animated (end labels, hint) -----
+      function onExplode() { setSliderUI(explode); }
+      function setExplode(v) {
+        explodeAnim = null;                          // dragging always wins over an animation
+        explode = clamp(v, 0, 1);
+        onExplode(); touchNow(); wake();
       }
-      function animateExplode(to) {
+      function animateExplode(to, o) {
+        o = o || {};
         if (reduced()) { explode = to; explodeAnim = null; onExplode(); wake(); return; }
-        explodeAnim = { from: explode, to, t0: performance.now(), dur: 300 + 1300 * Math.abs(to - explode) };
-        onExplode(); wake();
+        explodeAnim = { from: explode, to, t0: performance.now(), dur: o.dur || 300 + 1000 * Math.abs(to - explode), then: o.then || null };
+        wake();
       }
 
       // ----- render loop (sleeps when idle, pauses off-screen) -----
@@ -2554,9 +2678,9 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         let busy = false;
         if (explodeAnim) {
           const p = clamp((now - explodeAnim.t0) / explodeAnim.dur, 0, 1);
-          explode = explodeAnim.from + (explodeAnim.to - explodeAnim.from) * p;
-          if (p >= 1) explodeAnim = null;
+          explode = explodeAnim.from + (explodeAnim.to - explodeAnim.from) * easeIO(p);
           onExplode(); busy = true;
+          if (p >= 1) { const next = explodeAnim.then; explodeAnim = null; if (next) next(); }
         }
         if (!dragging && (Math.abs(vT) > 1e-4 || Math.abs(vP) > 1e-4)) { theta += vT; phi += vP; vT *= 0.9; vP *= 0.9; busy = true; }
         if (!reduced() && !dragging && pinIdx < 0 && now - lastInteract > 3000) { theta += dt * 0.0001; busy = true; } // ≈ 6°/s
@@ -2594,8 +2718,9 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
 
       return {
         setStack,
+        setExplode,
         animateExplode,
-        toggleExplode() { animateExplode((explodeAnim ? explodeAnim.to : explode) < 0.5 ? 1 : 0); },
+        hint() { animateExplode(0.3, { dur: 900, then: () => animateExplode(0, { dur: 900 }) }); }, // "drag me": to ~30 % and back
         zoomBy(f) { setZoom(zoom * f); touchNow(); wake(); },
         listHover(i) { listIdx = i; if (i >= 0) labelAt = null; refresh(); },
         togglePin(i) { pinIdx = pinIdx === i ? -1 : i; labelAt = null; refresh(); },
@@ -2608,7 +2733,8 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
           active.concat(leaving).forEach(disposeLayer);
           texCache.forEach(t => t.dispose());
           geoCache.forEach(g => g.dispose());
-          shTex.dispose(); shadow.geometry.dispose(); shadow.material.dispose(); edgeMat.dispose();
+          edgeCache.forEach(g => g.dispose());
+          shTex.dispose(); shadow.geometry.dispose(); shadow.material.dispose();
           renderer.dispose();
           if (renderer.forceContextLoss) renderer.forceContextLoss();
           canvas.remove();
@@ -2621,7 +2747,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
 
     return {
       start,
-      destroy() { destroyed = true; if (api) api.destroy(); api = null; }
+      destroy() { destroyed = true; if (hintIO) hintIO.disconnect(); if (api) api.destroy(); api = null; }
     };
   }
 
@@ -2764,20 +2890,16 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         ? "compressive crushing of the top face under the loading nose"
         : "tensile cracking on the bottom (tension) face");
       const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-      // graph colours: the selected coupon in forest green, the others in muted neutrals
-      const NEUTRALS = ["#5D5B4E", "#8A8677", "#B5AE9C"];
-      const colourOf = q => {
-        if (q === coupons[cur]) return "#14532D";
-        const others = coupons.filter(o => o !== coupons[cur]);
-        return NEUTRALS[others.indexOf(q) % NEUTRALS.length];
-      };
+      // graph colours + line styles: one per design (DESIGN_STYLES), the same everywhere
+      const styleOf = q => designStyle(q.c.id, coupons.indexOf(q));
+      const colourOf = q => styleOf(q).colour;
 
       let cur = 0, plyView = false, compare = false;
       let prog = 0, failed = false, holding = false, holdT = 0, crackP = 0;
 
       // ----- DOM -----
       const tabs = h("div", { class: "lv-tabs", role: "group", "aria-label": "Choose a coupon" },
-        coupons.map((k, i) => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(i === 0), onclick: () => select(i) }, k.c.label)));
+        coupons.map((k, i) => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(i === 0), onclick: () => select(i) }, designKey(k.c.id, i), k.c.label)));
       const plyBtn = h("button", { class: "btn btn-ghost btn-sm bt-opt", type: "button", "aria-pressed": "false" }, "Ply layers");
       const cmpBtn = h("button", { class: "btn btn-ghost btn-sm bt-opt", type: "button", "aria-pressed": "false" }, "Compare all curves");
       const stage = h("div", { class: "bt-stage" });
@@ -2858,7 +2980,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
           "Drawing exaggerated for visibility; readouts and graph use the true values." +
           (plyView && k.plies ? " Ply stresses use illustrative ply stiffnesses." : ""));
         tbody.replaceChildren(...coupons.map((q, i) => h("tr", { class: i === cur ? "is-active" : null },
-          h("th", { scope: "row" }, h("span", { class: "bt-key", style: "background:" + colourOf(q), "aria-hidden": "true" }), q.c.label),
+          h("th", { scope: "row" }, designKey(q.c.id, i), q.c.label),
           h("td", { text: fmt(q.c.modulus, 1) }),
           h("td", { text: fmt(q.curve.peak, 0) }),
           h("td", { text: fmt(q.curve.ef * 100, 2) }),
@@ -3303,14 +3425,16 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         g.save(); g.translate(13, pt + (GH - pt - pb) / 2); g.rotate(-Math.PI / 2);
         g.textBaseline = "middle"; g.fillText("Flexural stress (MPa)", 0, 0); g.restore();
 
-        const DASH = [[], [7, 4], [2, 3], [9, 3, 2, 3]];
-        const curve = (q, eEnd, width, dash, withDrop) => {
-          g.strokeStyle = colourOf(q); g.lineWidth = width; g.setLineDash(dash); g.lineJoin = "round"; g.lineCap = "round";
+        // each design keeps its own colour and line style; the selected one is thick and opaque
+        const curve = (q, eEnd, width, alpha, withDrop) => {
+          const st = styleOf(q);
+          g.globalAlpha = alpha;
+          g.strokeStyle = st.colour; g.lineWidth = width; g.setLineDash(dashFor(st.line, width)); g.lineJoin = "round"; g.lineCap = "round";
           g.beginPath();
           const n = 90;
           for (let i = 0; i <= n; i++) { const e = eEnd * i / n; i ? g.lineTo(PX(e), PY(q.curve.sigma(e))) : g.moveTo(PX(e), PY(0)); }
           if (withDrop) g.lineTo(PX(q.curve.dropTo), PY(q.curve.residual));
-          g.stroke(); g.setLineDash([]);
+          g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
         };
         const dot = (x, y, fill, rr) => {
           g.beginPath(); g.arc(x, y, rr + 2, 0, Math.PI * 2); g.fillStyle = "#FBF8F2"; g.fill();
@@ -3320,18 +3444,21 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         const eNow = failed ? k.curve.ef : prog * k.curve.ef;
 
         if (compare) {
-          coupons.forEach((q, i) => curve(q, q.curve.ef, i === cur ? 3 : 2, DASH[i % DASH.length], true));
-          coupons.forEach(q => {
+          coupons.forEach((q, i) => { if (i !== cur) curve(q, q.curve.ef, 1.6, 0.5, true); });
+          curve(k, k.curve.ef, 3, 1, true);                 // selected design last, on top
+          coupons.forEach((q, i) => {
             const fx = PX(q.curve.ef), fy = PY(q.curve.atFail);
-            dot(fx, fy, colourOf(q), 4);
+            g.globalAlpha = i === cur ? 1 : 0.6;
+            dot(fx, fy, colourOf(q), i === cur ? 5 : 4);
+            g.globalAlpha = 1;
             const right = fx > GW - pr - 120;
             g.fillStyle = INK; g.font = "700 11px " + FONT; g.textBaseline = "bottom";
             g.textAlign = right ? "right" : "left";
             g.fillText(q.c.label, fx + (right ? -8 : 8), fy - 4);
           });
-          if (prog > 0 && !failed) dot(PX(eNow), PY(st.sg), "#14532D", 5);
+          if (prog > 0 && !failed) dot(PX(eNow), PY(st.sg), colourOf(k), 5);
         } else {
-          if (eNow > 0) curve(k, eNow, 2.5, [], failed);
+          if (eNow > 0) curve(k, eNow, 2.6, 1, failed);
           // slope triangle labelled E once the straight part has been drawn
           const e1 = 0.25 * k.curve.ek, e2 = 0.55 * k.curve.ek;
           if (eNow >= e2) {
@@ -3347,7 +3474,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
             const right = fx > GW - pr - 130;
             g.fillStyle = INK; g.font = "800 11px " + FONT; g.textBaseline = "bottom"; g.textAlign = right ? "right" : "left";
             g.fillText("Failure · " + fmt(k.curve.peak, 0) + " MPa", fx + (right ? -9 : 9), fy - 5);
-          } else if (prog > 0) dot(PX(eNow), PY(st.sg), "#14532D", 5);
+          } else if (prog > 0) dot(PX(eNow), PY(st.sg), colourOf(k), 5);
           g.fillStyle = INK; g.font = "700 11px " + FONT; g.textAlign = "left"; g.textBaseline = "top";
           g.fillText(k.c.label, pl + 8, pt + 2);
         }
@@ -3399,6 +3526,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     const cleanups = [];
     const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); cleanups.push(() => el.removeEventListener(ev, fn, o)); };
     const D = FLAX_BENEFITS;
+    const ST = D.map((d, i) => designStyle(d.id, i)); // colour + line style per design
     const FONT = "'Nunito Sans', system-ui, sans-serif", INK = "#22231C", SOFT = "#5D5B4E";
     const OMEGA = 2 * Math.PI * VIBRATION.frequencyHz;
     const fmtE = v => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
@@ -3410,11 +3538,11 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
 
     /* ----- energy gauges ----- */
     const maxE = Math.max(...D.map(d => d.energy)) || 1;
-    const gauges = D.map(d => {
+    const gauges = D.map((d, i) => {
       const num = h("span", {}, reduced() ? fmtE(d.energy) : "0");
-      const fill = h("span", { class: "gauge-fill", style: "background:" + d.colour });
+      const fill = h("span", { class: "gauge-fill", style: "background:" + ST[i].colour });
       const li = h("li", {},
-        h("div", { class: "gauge-top", "aria-hidden": "true" }, h("span", { text: d.label }),
+        h("div", { class: "gauge-top", "aria-hidden": "true" }, h("span", { class: "gauge-name" }, designKey(d.id, i), d.label),
           h("span", { class: "gauge-val" }, num, " ", h("small", {}, FLAX_ENERGY_UNIT))),
         h("span", { class: "gauge-track", "aria-hidden": "true" }, fill),
         h("span", { class: "visually-hidden" }, d.label + ": " + fmtE(d.energy) + " " + FLAX_ENERGY_UNIT));
@@ -3439,7 +3567,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
     /* ----- design chips ----- */
     const chips = $("why-chips");
     chips.replaceChildren(...D.map((d, i) => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(i === sel), onclick: () => choose(i) },
-      h("i", { class: "bt-key", style: "background:" + d.colour, "aria-hidden": "true" }), d.label)));
+      designKey(d.id, i), d.label)));
 
     /* ----- canvases ----- */
     const rideStage = $("why-ride-stage"), ride = $("why-ride"), decayWrap = $("why-decay-wrap"), decay = $("why-decay");
@@ -3501,7 +3629,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
         const tip = 7 * Math.pow(Math.max(0, (Math.abs(u) - 0.8) / 0.2), 2);
         pts.push([x, base + tip + 10 * (u * u - 0.35) * v.disp]);
       }
-      const col = D[sel].colour;
+      const col = ST[sel].colour;
       [[INK, 5.4], [col, 3.4]].forEach(([c, w]) => {
         g.strokeStyle = c; g.lineWidth = w;
         g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
@@ -3537,19 +3665,23 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
       for (let v = 0; v <= T + 1e-9; v += step) g.fillText(String(v), PX(v), DH - pb + 5);
       g.fillText("Time (s)", pl + (DW - pl - pr) / 2, DH - 13);
       g.textAlign = "left"; g.font = "700 10px " + FONT; g.fillText("Vibration amplitude", pl, 5);
-      // all four curves, the selected one last and bold
+      // all four curves, each in its own colour and line style; the selected one last, thick and opaque
       const tEnd = T * graphP, n = Math.max(2, Math.round(420 * graphP));
+      g.lineJoin = "round"; g.lineCap = "round";
       D.map((d, i) => i).filter(i => i !== sel).concat(sel).forEach(i => {
-        const d = D[i], z = d.damping, wd = OMEGA * Math.sqrt(Math.max(0, 1 - z * z)), hot = i === sel;
-        g.globalAlpha = hot ? 1 : 0.32; g.strokeStyle = d.colour; g.lineWidth = hot ? 2.2 : 1.2;
+        const d = D[i], st = ST[i], z = d.damping, wd = OMEGA * Math.sqrt(Math.max(0, 1 - z * z)), hot = i === sel;
+        if (hot) {                                        // faint band inside the envelope ±e^(−ζωt)
+          g.globalAlpha = 0.1; g.fillStyle = st.colour;
+          g.beginPath();
+          for (let k = 0; k <= n; k++) { const tt = tEnd * k / n; const y = PY(Math.exp(-z * OMEGA * tt)); k ? g.lineTo(PX(tt), y) : g.moveTo(PX(tt), y); }
+          for (let k = n; k >= 0; k--) { const tt = tEnd * k / n; g.lineTo(PX(tt), PY(-Math.exp(-z * OMEGA * tt))); }
+          g.closePath(); g.fill();
+        }
+        const lw = hot ? 2.4 : 1.5;
+        g.globalAlpha = hot ? 1 : 0.45; g.strokeStyle = st.colour; g.lineWidth = lw; g.setLineDash(dashFor(st.line, lw));
         g.beginPath();
         for (let k = 0; k <= n; k++) { const tt = tEnd * k / n, a = Math.exp(-z * OMEGA * tt) * Math.cos(wd * tt); k ? g.lineTo(PX(tt), PY(a)) : g.moveTo(PX(tt), PY(a)); }
-        g.stroke();
-        if (hot) {                                        // dashed envelope e^(−ζωt)
-          g.setLineDash([4, 3]); g.lineWidth = 1;
-          [1, -1].forEach(sg => { g.beginPath(); for (let k = 0; k <= n; k++) { const tt = tEnd * k / n; const y = PY(sg * Math.exp(-z * OMEGA * tt)); k ? g.lineTo(PX(tt), y) : g.moveTo(PX(tt), y); } g.stroke(); });
-          g.setLineDash([]);
-        }
+        g.stroke(); g.setLineDash([]);
       });
       g.globalAlpha = 1;
       g.fillStyle = INK; g.font = "700 10px " + FONT; g.textAlign = "right"; g.textBaseline = "top";
@@ -4183,7 +4315,7 @@ noscript p{background:var(--surface-2);border:1px solid var(--line);padding:1rem
       [0, tileH].forEach(oy => {                      // the tile twice, one under the other
         ctx.setTransform(res, 0, 0, res, 0, oy * res);
         ctx.strokeStyle = "rgba(34,35,28,0.05)"; ctx.stroke(normal);
-        ctx.strokeStyle = "rgba(34,35,28,0.08)"; ctx.stroke(index);
+        ctx.strokeStyle = "rgba(47,93,138,0.13)"; ctx.stroke(index); // index lines in alpine blue
       });
       P = tileH; builtW = vw;
       place();
