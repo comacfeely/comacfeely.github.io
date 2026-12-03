@@ -76,7 +76,7 @@ const PROJECT_FILTERS = [
    overview:    false = hide the standard overview card (summary, key facts,
                 image gallery and 3D model). Leave it out to show it.
    features:    interactive features shown in the panel, in this order.
-                Built in: "layup-viewer", "bend-test", "layup-explorer".
+                Built in: "why-flax", "layup-viewer", "bend-test", "layup-explorer".
                 New ones are registered in FEATURE_LIBRARY in the site code.
    A link to #project-<id> (e.g. #project-ac75) opens that project.       */
 const PROJECTS = [
@@ -111,7 +111,7 @@ const PROJECTS = [
     modelPoster: "",
     layup3d: true,
     overview: false,
-    features: ["layup-viewer", "bend-test", "layup-explorer"]
+    features: ["why-flax", "layup-viewer", "bend-test", "layup-explorer"]
   },
   {
     id: "ac75",
@@ -305,7 +305,11 @@ const BOARD_3D = {
              t = ply thickness in mm
    bottom = plies from the base UP to the core
    top    = plies from the core UP to the topsheet
-   placeholder: true shows the "Illustrative layups" note.         */
+   placeholder: true shows the "Illustrative layups" note.
+   The stats row under the board (thickness, density, flax fraction,
+   plies) is worked out from these plies (fibre plies only). To show
+   your own measured values instead, add e.g.
+     stats: { thickness: 1.62, density: 1.41, flaxPct: 68 }        */
 const LAYUPS_3D = [
   { id: "glass", label: "Glass baseline", placeholder: true,
     bottom: [ { mat: "glass", angle: 0,   t: 0.25 }, { mat: "glass", angle: 45,  t: 0.25 }, { mat: "glass", angle: -45, t: 0.25 } ],
@@ -361,6 +365,24 @@ const BEND_PLY_MODULI = {
   glass:  { 0: 38,  45: 10, 90: 9 },
   carbon: { 0: 125, 45: 12, 90: 8 }
 };
+
+/* ---------- WHY FLAX? (energy gauges + bumpy-run vibration) ----------
+   ⚠️ PLACEHOLDER VALUES: replace with your real figures.
+   One entry per design (shown in this order).
+   energy       energy needed to produce the laminate, in FLAX_ENERGY_UNIT
+   damping      damping ratio ζ (0.02 = 2 %). Higher = vibration dies out faster.
+   colour       bar / line colour (same colours as the bend test)
+   placeholder  true shows the "Illustrative values" note             */
+const FLAX_ENERGY_UNIT = "MJ/kg";
+const FLAX_BENEFITS = [
+  { id: "glass",       label: "Glass baseline", energy: 45, damping: 0.012, colour: "#2A6CB8", placeholder: true },
+  { id: "flax",        label: "Pure flax",      energy: 18, damping: 0.040, colour: "#C08A1A", placeholder: true },
+  { id: "flax-glass",  label: "Flax–glass",     energy: 30, damping: 0.028, colour: "#D0421B", placeholder: true },
+  { id: "flax-carbon", label: "Flax–carbon",    energy: 36, damping: 0.032, colour: "#6B4FB0", placeholder: true }
+];
+/* Vibration drawn in the animation and the decay graph (illustrative):
+   frequencyHz = board's first bending frequency, graphSeconds = graph length */
+const VIBRATION = { frequencyHz: 6, graphSeconds: 2 };
 /* ===================== END OF EDITABLE CONTENT ===================== */
 </script>
 
@@ -682,10 +704,12 @@ p{margin:0 0 1em}
 .lv-zoom button:hover{border-color:var(--orange)}
 .lv:not(.lv-ready) .lv-zoom{display:none}
 .lv-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.9rem}
-.lv-range{flex:1;display:flex;align-items:center;gap:.7rem;min-width:200px;font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
-.lv-slider{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--orange-text);cursor:pointer}
-.lv-slider:disabled{cursor:not-allowed;opacity:.5}
-.lv-hint{font-size:.85rem;color:var(--ink-soft);margin:.5rem 0 0}
+.lv-toggle{min-width:8.5rem}
+.lv-toggle[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.lv-toggle[aria-pressed="true"]:hover{background:var(--navy-2);color:var(--white)}
+.lv-toggle .ico{color:var(--orange)}
+.lv-hint{font-size:.85rem;color:var(--ink-soft);margin:0}
+.lv-stats{margin-top:.9rem}
 .lv-side h4{font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 .5rem}
 .lv-layers{list-style:none;margin:0;padding:0;display:grid;gap:.3rem;max-height:560px;overflow:auto}
 .lv-layer{width:100%;display:grid;grid-template-columns:auto 1fr;gap:.05rem .6rem;align-items:center;text-align:left;background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:10px;padding:.45rem .7rem;cursor:pointer;color:var(--navy);font:inherit;transition:border-color .15s,box-shadow .15s}
@@ -696,11 +720,22 @@ p{margin:0 0 1em}
 .lv-layer[aria-pressed="true"]{background:var(--white);box-shadow:inset 0 0 0 2px var(--orange)}
 .lv-note{font-size:.82rem;color:var(--ink-soft);margin:.8rem 0 0}
 @media (max-width:1023px){.lv-main{grid-template-columns:1fr}.lv-layers{grid-template-columns:repeat(2,1fr);max-height:none}}
-@media (max-width:767px){.lv-stage{aspect-ratio:4/3}.lv-layers{grid-template-columns:1fr}.lv-zoom{display:none!important}.lv-range{min-width:0;flex-basis:100%}}
+@media (max-width:767px){.lv-stage{aspect-ratio:4/3}.lv-layers{grid-template-columns:1fr}.lv-zoom{display:none!important}.lv-toggle{flex:1 1 100%}}
 
 /* ---------- Layup explorer (frosted panel) ---------- */
-.explorer{border-radius:var(--radius);padding:clamp(1.2rem,3.5vw,2.4rem);box-shadow:var(--shadow);position:relative;overflow:hidden;margin-top:clamp(3rem,6vw,4.5rem)}
-.explorer h3{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:500}
+.explorer{border-radius:var(--radius);padding:0;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;margin-top:clamp(3rem,6vw,4.5rem)}
+/* collapsed by default: a single "Try your own layup ▸" bar that opens smoothly */
+.lx-head{margin:0;font-size:inherit}
+.lx-toggle{width:100%;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem clamp(1.2rem,3.5vw,2.4rem);background:none;border:0;cursor:pointer;color:var(--navy);font:500 clamp(1.35rem,2.4vw,1.8rem)/1.2 var(--serif);text-align:left;border-radius:inherit}
+.lx-toggle:hover{background:rgba(255,255,255,.5)}
+.lx-toggle:focus-visible{outline-offset:-4px}
+.lx-caret{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--orange);color:var(--orange-ink);font:700 .95rem/1 var(--font);transition:transform .3s ease,background-color .2s ease,color .2s ease}
+.lx-toggle:hover .lx-caret{background:var(--orange);color:var(--navy)}
+.lx-toggle[aria-expanded="true"] .lx-caret{transform:rotate(90deg)}
+.lx-collapse{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1),visibility 0s linear .45s}
+.lx-collapse.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
+.lx-inner{min-height:0;overflow:hidden}
+.lx-pad{padding:0 clamp(1.2rem,3.5vw,2.4rem) clamp(1.2rem,3.5vw,2.4rem)}
 .explorer-intro{color:var(--ink-soft);max-width:68ch}
 .illustrative{display:inline-block;font-size:.8rem;font-weight:700;background:var(--white);color:var(--orange-ink);box-shadow:inset 0 0 0 1px var(--orange);border-radius:999px;padding:.2rem .65rem;margin-left:.3rem;white-space:nowrap}
 .explorer-grid{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:clamp(1.25rem,3vw,2.2rem);margin-top:1.5rem}
@@ -770,18 +805,7 @@ p{margin:0 0 1em}
 .bt-hold.is-holding .arrow{color:var(--navy)}
 .bt-hold[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .bt-hint{font-size:.85rem;color:var(--ink-soft);margin:.5rem 0 0}
-.bt-side{min-width:0;container-type:inline-size}
-.bt-plots{display:grid;gap:.7rem}
-.bt-rider{margin:0;display:flex;flex-direction:column;min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
-.bt-rider-stage{position:relative;aspect-ratio:2/1;background:linear-gradient(180deg,#F5F9FD 0%,#E2EEF9 100%)}
-.bt-rider-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.bt-rider figcaption{font-size:.74rem;line-height:1.35;color:var(--ink-soft);padding:.35rem .65rem .4rem;border-top:1px solid var(--line)}
-/* wide enough: rider scene sits beside the graph */
-@container (min-width:440px){
-  .bt-plots{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
-  .bt-plots .bt-graph-wrap{aspect-ratio:5/4}
-  .bt-rider-stage{aspect-ratio:auto;flex:1;min-height:150px}
-}
+.bt-side{min-width:0}
 .bt-graph-wrap{position:relative;aspect-ratio:4/3;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
 .bt-graph{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bt-side .readouts{grid-template-columns:repeat(2,1fr);margin-top:.8rem}
@@ -809,11 +833,43 @@ html.bt-holding,html.bt-holding body{-webkit-user-select:none;user-select:none}
   .bt-controls .bt-hold{flex:1 1 100%;min-height:64px;font-size:1.15rem}
   .bt-controls .bt-reset{flex:1 1 100%}
   .bt-graph-wrap{aspect-ratio:4/3}
-  .bt-rider-stage{aspect-ratio:16/7.5}
   .bt-legend{min-width:0;max-width:62%;font-size:.72rem}
   .bt-compare{font-size:.8rem}
   .bt-compare th,.bt-compare td{padding:.4rem .35rem}
 }
+
+/* ---------- Why flax? (energy gauges + bumpy-run vibration) ---------- */
+.why{border-radius:var(--radius);padding:clamp(1.2rem,3.5vw,2.4rem);box-shadow:var(--shadow);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.why{background:var(--glass-strong)}}
+.why h3{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:500;margin-bottom:.2em}
+.why-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(1rem,2.5vw,1.6rem);margin-top:1.4rem}
+.why-card{display:flex;flex-direction:column;min-width:0;background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:var(--radius-sm);padding:clamp(1rem,2.5vw,1.5rem)}
+.why-card h4{font:600 clamp(1.2rem,1.1rem + .4vw,1.4rem)/1.2 var(--serif);margin:0 0 1.1rem}
+.why-take{margin:auto 0 0;padding-top:1.1rem;font-weight:700;color:var(--navy)}
+.why-take::before{content:"→ ";color:var(--orange-ink)}
+.gauges{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+.gauge-top{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;font-size:.92rem;font-weight:700}
+.gauge-val{font:600 1.2rem/1 var(--serif);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.gauge-val small{font:700 .74rem var(--font);color:var(--ink-soft)}
+.gauge-track{display:block;height:14px;margin-top:.35rem;border-radius:999px;background:rgba(207,227,245,.75);overflow:hidden}
+.gauge-fill{display:block;height:100%;width:0;border-radius:inherit;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.why-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .8rem}
+.why-chips .lv-tab{display:inline-flex;align-items:center}
+.why-chips .bt-key{margin-right:.45rem}
+.why-chips .lv-tab[aria-pressed="true"] .bt-key{box-shadow:0 0 0 1.5px var(--white)}
+.why-vis{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.8rem}
+.ride-stage,.decay-wrap{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.ride-stage{background:linear-gradient(180deg,#F5F9FD 0%,#E2EEF9 100%)}
+.decay-wrap{background:var(--white)}
+.ride-stage canvas,.decay-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chatter{position:absolute;right:.55rem;top:.5rem;width:min(130px,42%);background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:10px;padding:.3rem .55rem .4rem;font-size:.72rem;font-weight:700;color:var(--ink-soft);pointer-events:none}
+.chatter-bar{display:block;height:7px;margin-top:.25rem;border-radius:4px;background:rgba(207,227,245,.9);overflow:hidden}
+.chatter-fill{display:block;height:100%;width:0;border-radius:inherit;background:var(--orange)}
+.why-foot{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.8rem}
+.why-note{font-size:.82rem;color:var(--ink-soft);margin:1rem 0 0}
+.why-note .illustrative{margin:0 .4rem 0 0}
+@media (max-width:1023px){.why-grid{grid-template-columns:1fr}}
+@media (max-width:599px){.why-vis{grid-template-columns:1fr}}
 
 /* ---------- Bigger tap targets on phones / touch screens (≥44px) ---------- */
 @media (max-width:767px),(pointer:coarse){
@@ -1051,67 +1107,102 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
            The snowboard thesis panel is written out here; the others are built from PROJECTS. -->
       <div class="feature-panel" id="feature-panel">
       <div class="fp-panel" data-panel="snowboard" role="region" aria-label="Thesis features: natural-fibre composite snowboard">
-      <!-- Exploded snowboard layup viewer (three.js, loads when you scroll near it) -->
+      <!-- 1. Why flax? energy gauges + bumpy-run vibration damping -->
+      <section class="why reveal" id="why-flax" aria-labelledby="why-title">
+        <p class="eyebrow">Thesis · the case for flax</p>
+        <h3 id="why-title">Why flax?</h3>
+        <div class="why-grid">
+          <div class="why-card" id="why-energy">
+            <h4>Energy to make</h4>
+            <ul class="gauges" id="why-gauges" aria-label="Energy to produce each laminate"></ul>
+            <p class="why-take">Flax laminates take less energy to make.</p>
+          </div>
+          <div class="why-card" id="why-ride-card">
+            <h4>Bumpy run</h4>
+            <div class="why-chips" id="why-chips" role="group" aria-label="Choose a design"></div>
+            <div class="why-vis">
+              <div class="ride-stage" id="why-ride-stage">
+                <canvas id="why-ride" role="img" aria-label="A snowboard riding over bumps"></canvas>
+                <div class="chatter" aria-hidden="true"><span id="why-chatter-label">Chatter</span><span class="chatter-bar"><span class="chatter-fill" id="why-chatter"></span></span></div>
+              </div>
+              <div class="decay-wrap" id="why-decay-wrap">
+                <canvas id="why-decay" aria-hidden="true"></canvas>
+              </div>
+            </div>
+            <p class="visually-hidden" id="why-decay-desc"></p>
+            <div class="why-foot">
+              <button class="btn btn-ghost btn-sm" type="button" id="why-replay"><span aria-hidden="true">↺</span> Replay</button>
+            </div>
+            <p class="why-take">Flax damps vibration, so the ride feels smoother.</p>
+          </div>
+        </div>
+        <p class="why-note" id="why-note"></p>
+        <noscript><p>The animations need JavaScript.</p></noscript>
+      </section>
+
+      <!-- 2. Exploded snowboard layup viewer (three.js, loads when you scroll near it) -->
       <section class="board3d reveal" id="layup-3d" aria-labelledby="board3d-title">
-        <p class="eyebrow">Thesis feature · exploded view</p>
+        <p class="eyebrow">Thesis · exploded view</p>
         <h3 id="board3d-title">Inside the board</h3>
-        <p class="explorer-intro">A snowboard is a sandwich: base, reinforcement plies, wood core, more plies, topsheet. Pull it apart to see how each layup is built, then hover or tap a layer for its material, fibre angle and thickness. <span class="illustrative">Illustrative layups</span></p>
+        <p class="explorer-intro">Pick a design, then pull the board apart. Hover or tap a layer for details.</p>
         <div id="lv-page"></div>
         <noscript><p>The 3D layup viewer needs JavaScript.</p></noscript>
       </section>
 
-      <!-- Virtual 3-point bend test (2D canvas, loads when you scroll near it) -->
+      <!-- 3. Virtual 3-point bend test (2D canvas, loads when you scroll near it) -->
       <section class="bend reveal" id="bend-test" aria-labelledby="bend-title">
-        <p class="eyebrow">Thesis feature · virtual test</p>
+        <p class="eyebrow">Thesis · virtual test</p>
         <h3 id="bend-title">Virtual 3-point bend test</h3>
-        <p class="explorer-intro">This is how my coupons are tested to ASTM D7264: a strip of laminate on two supports, pushed down in the middle until it breaks. Press and hold to load it, then watch the stress build up and the stress–strain curve draw itself.</p>
+        <p class="explorer-intro">How my coupons are tested (ASTM D7264): press and hold to load the strip until it breaks.</p>
         <div id="bt-page" class="bt-host"></div>
         <noscript><p>The bend test simulation needs JavaScript.</p></noscript>
       </section>
 
-      <!-- Interactive layup explorer (belongs to the snowboard project) -->
+      <!-- 4. Layup explorer, collapsed by default -->
       <section class="explorer reveal" id="layup-explorer" aria-labelledby="explorer-title">
-        <p class="eyebrow">Interactive demo · try it</p>
-        <h3 id="explorer-title">Layup explorer</h3>
-        <p class="explorer-intro">Build a symmetric laminate the way I screen snowboard layups. Add plies to one half; the other half is mirrored about the midplane. Then send it to the 3D board above. <span class="illustrative">Illustrative ply properties only</span></p>
+        <h3 class="lx-head" id="explorer-title"><button class="lx-toggle" type="button" id="lx-toggle" aria-expanded="false" aria-controls="lx-body"><span>Try your own layup</span><span class="lx-caret" aria-hidden="true">▸</span></button></h3>
+        <div class="lx-collapse" id="lx-body" inert>
+          <div class="lx-inner"><div class="lx-pad">
+            <p class="explorer-intro">Add plies to one half; the other half is mirrored about the midplane. <span class="illustrative">Illustrative ply properties</span></p>
 
-        <div class="explorer-grid">
-          <div class="explorer-controls">
-            <fieldset>
-              <legend>Material</legend>
-              <div class="seg" id="lx-materials"></div>
-            </fieldset>
-            <fieldset>
-              <legend>Fibre angle</legend>
-              <div class="seg" id="lx-angles"></div>
-            </fieldset>
-            <div class="explorer-buttons">
-              <button class="btn btn-primary btn-sm" type="button" id="lx-add">+ Add ply</button>
-              <button class="btn btn-ghost btn-sm" type="button" id="lx-pair">+ Add ±45° pair</button>
-              <button class="btn btn-ghost btn-sm" type="button" id="lx-example">Load example</button>
-              <button class="btn btn-ghost btn-sm" type="button" id="lx-clear">Clear</button>
-              <button class="btn btn-secondary btn-sm" type="button" id="lx-view3d">View in 3D <span class="arrow" aria-hidden="true">↑</span></button>
-            </div>
-            <div class="ply-list-wrap">
-              <h4 id="lx-list-title">Top half, outer face → midplane</h4>
-              <ol class="ply-list" id="lx-list" aria-labelledby="lx-list-title"></ol>
-              <p class="ply-empty" id="lx-empty">No plies yet. Pick a material and angle, then add a ply.</p>
-            </div>
-          </div>
+            <div class="explorer-grid">
+              <div class="explorer-controls">
+                <fieldset>
+                  <legend>Material</legend>
+                  <div class="seg" id="lx-materials"></div>
+                </fieldset>
+                <fieldset>
+                  <legend>Fibre angle</legend>
+                  <div class="seg" id="lx-angles"></div>
+                </fieldset>
+                <div class="explorer-buttons">
+                  <button class="btn btn-primary btn-sm" type="button" id="lx-add">+ Add ply</button>
+                  <button class="btn btn-ghost btn-sm" type="button" id="lx-pair">+ Add ±45° pair</button>
+                  <button class="btn btn-ghost btn-sm" type="button" id="lx-example">Load example</button>
+                  <button class="btn btn-ghost btn-sm" type="button" id="lx-clear">Clear</button>
+                </div>
+                <div class="ply-list-wrap">
+                  <h4 id="lx-list-title">Top half, outer face → midplane</h4>
+                  <ol class="ply-list" id="lx-list" aria-labelledby="lx-list-title"></ol>
+                  <p class="ply-empty" id="lx-empty">No plies yet. Pick a material and angle, then add a ply.</p>
+                </div>
+              </div>
 
-          <div class="explorer-viz">
-            <svg id="lx-svg" viewBox="0 0 640 300" role="img" aria-labelledby="lx-svg-title"><title id="lx-svg-title">Laminate cross-section</title></svg>
-            <dl class="readouts">
-              <div><dt>Thickness</dt><dd id="lx-t">0.00 <small>mm</small></dd></div>
-              <div><dt>Mass per area</dt><dd id="lx-m">0.00 <small>kg/m²</small></dd></div>
-              <div><dt>Flax fraction</dt><dd id="lx-f">0 <small>% by thickness</small></dd></div>
-              <div><dt>Total plies</dt><dd id="lx-n">0</dd></div>
-            </dl>
-            <ul class="checks" id="lx-checks" aria-label="Thesis-style layup rules"></ul>
-            <p class="explorer-note">Approximate values from simplified, illustrative ply thicknesses and densities, not my thesis data. Real laminate performance needs CLT and testing.</p>
-          </div>
+              <div class="explorer-viz">
+                <svg id="lx-svg" viewBox="0 0 640 300" role="img" aria-labelledby="lx-svg-title"><title id="lx-svg-title">Laminate cross-section</title></svg>
+                <dl class="readouts">
+                  <div><dt>Thickness</dt><dd id="lx-t">0.00 <small>mm</small></dd></div>
+                  <div><dt>Mass per area</dt><dd id="lx-m">0.00 <small>kg/m²</small></dd></div>
+                  <div><dt>Flax fraction</dt><dd id="lx-f">0 <small>% by thickness</small></dd></div>
+                  <div><dt>Total plies</dt><dd id="lx-n">0</dd></div>
+                </dl>
+                <ul class="checks" id="lx-checks" aria-label="Thesis-style layup rules"></ul>
+                <p class="explorer-note">Approximate values from illustrative ply data, not my thesis results.</p>
+              </div>
+            </div>
+            <p class="visually-hidden" id="lx-live" aria-live="polite"></p>
+          </div></div>
         </div>
-        <p class="visually-hidden" id="lx-live" aria-live="polite"></p>
       </section>
       </div><!-- /fp-panel snowboard -->
       </div><!-- /feature-panel -->
@@ -1771,7 +1862,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
      ===================================================================== */
   let threeP = null;
   const loadThree = () => threeP || (threeP = import(THREE_SRC));
-  let customLayup = null;   // set by the layup explorer's "View in 3D" button
   let pageViewer = null, modalViewer = null;
   const FIBRE = { flax: "Flax fibre", glass: "Glass fibre", carbon: "Carbon fibre" };
   const PLAIN = { base: "#1E2733", core: "#C89A5E", topsheet: "#F6F1E7" };
@@ -1835,7 +1925,22 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
   }
 
   /* ----- layup data → ordered layer list (bottom → top) ----- */
-  function layupById(id) { return id === "custom" ? customLayup : LAYUPS_3D.find(l => l.id === id); }
+  function layupById(id) { return LAYUPS_3D.find(l => l.id === id); }
+  // Stats for the row under the board: fibre plies only (or your own values in layup.stats)
+  function layupStats(lay) {
+    const plies = (lay.bottom || []).concat(lay.top || []);
+    const tOf = p => (p.t != null ? p.t : (LAYUP_MATERIALS[p.mat] || {}).thickness || 0.25);
+    const T = plies.reduce((a, p) => a + tOf(p), 0);
+    const M = plies.reduce((a, p) => a + tOf(p) * ((LAYUP_MATERIALS[p.mat] || {}).density || 0), 0);
+    const F = plies.filter(p => p.mat === "flax").reduce((a, p) => a + tOf(p), 0);
+    const o = lay.stats || {};
+    return {
+      t: o.thickness != null ? o.thickness : T,
+      rho: o.density != null ? o.density : (T ? M / T : 0),
+      flax: o.flaxPct != null ? o.flaxPct : (T ? F / T * 100 : 0),
+      n: plies.length
+    };
+  }
   function stackFor(layup) {
     const B = BOARD_3D;
     const ply = (p, where, i) => ({
@@ -1964,31 +2069,35 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     const stage = h("div", { class: "lv-stage" });
     const status = h("p", { class: "lv-status", role: "status" });
     const label = h("div", { class: "lv-label", "aria-hidden": "true", hidden: true });
-    const playBtn = h("button", { class: "btn btn-primary btn-sm lv-play", type: "button", disabled: true });
-    const slider = h("input", { class: "lv-slider", type: "range", min: "0", max: "100", step: "1", value: "0", disabled: true, "aria-label": "Explode the layers apart" });
+    const toggleBtn = h("button", { class: "btn btn-secondary btn-sm lv-toggle", type: "button", "aria-pressed": "false", disabled: true });
     const zoomIn = h("button", { type: "button", "aria-label": "Zoom in" }, "+");
     const zoomOut = h("button", { type: "button", "aria-label": "Zoom out" }, "−");
     const layersList = h("ol", { class: "lv-layers", "aria-label": "Layers, top to bottom" });
     const note = h("p", { class: "lv-note" });
+    const sv = {};
+    const stat = (key, label, unit) => { sv[key] = h("span", {}, "–"); return h("div", {}, h("dt", { text: label }), h("dd", {}, sv[key], unit ? [" ", h("small", {}, unit)] : null)); };
+    const statsRow = h("dl", { class: "readouts lv-stats", "aria-label": "Laminate stats for the selected design" },
+      stat("t", "Total thickness", "mm"), stat("rho", "Density", "g/cm³"), stat("flax", "Flax fraction", "%"), stat("n", "Total plies"));
     const live = h("p", { class: "visually-hidden", "aria-live": "polite" });
     const touch = phone || window.matchMedia("(hover: none)").matches;
     stage.append(status, label, h("div", { class: "lv-zoom" }, zoomIn, zoomOut));
     root.append(tabs,
       h("div", { class: "lv-main" },
         h("div", { class: "lv-stage-wrap" }, stage,
-          h("div", { class: "lv-controls" }, playBtn, h("label", { class: "lv-range" }, h("span", { text: "Explode" }), slider)),
-          h("p", { class: "lv-hint", text: touch ? "Swipe sideways on the board to rotate · tap a layer for details" : "Drag to rotate · hover a layer for details · arrow keys work too" })),
+          h("div", { class: "lv-controls" }, toggleBtn,
+            h("p", { class: "lv-hint", text: touch ? "Swipe sideways to rotate · tap a layer" : "Drag to rotate · hover a layer for details" })),
+          statsRow),
         h("div", { class: "lv-side" }, h("h4", { text: "Layers, top to bottom" }), layersList, note)),
       live);
     host.replaceChildren(root);
-    setPlayLabel(false);
+    setToggleLabel(false);
 
-    function setPlayLabel(exploded) {
-      playBtn.replaceChildren(h("span", { "aria-hidden": "true" }, exploded ? "↺ " : "▶ "), exploded ? "Reassemble" : "Explode");
+    function setToggleLabel(exploded) {
+      toggleBtn.replaceChildren(h("span", { class: "ico", "aria-hidden": "true" }, exploded ? "⇊ " : "⇅ "), exploded ? "Assemble" : "Explode");
+      toggleBtn.setAttribute("aria-pressed", String(exploded));
     }
     function renderTabs() {
-      const list = LAYUPS_3D.concat(customLayup ? [customLayup] : []);
-      tabs.replaceChildren(...list.map(l => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(l.id === layupId), onclick: () => select(l.id) }, l.label)));
+      tabs.replaceChildren(...LAYUPS_3D.map(l => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(l.id === layupId), onclick: () => select(l.id) }, l.label)));
     }
     function renderLayers() {
       const lay = layupById(layupId), st = stackFor(lay);
@@ -1997,9 +2106,13 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
           h("i", { class: "swatch", style: "background:" + swatchOf(L), "aria-hidden": "true" }),
           h("span", { class: "lv-layer-name", text: L.name }),
           h("span", { class: "lv-layer-meta", text: metaOf(L) })))));
-      note.textContent = (lay.custom ? "Your layup from the explorer, mirrored about the core, with illustrative ply thicknesses."
-        : lay.placeholder ? "Illustrative layups: placeholders, not my thesis results." : "") +
-        " Thicknesses in 3D are exaggerated ×" + BOARD_3D.thicknessExaggeration + " so thin plies are visible.";
+      note.textContent = (lay.placeholder ? "Illustrative layups, not my thesis results. " : "") +
+        "Stats cover the fibre plies only. 3D thicknesses are exaggerated ×" + BOARD_3D.thicknessExaggeration + ".";
+      const v = layupStats(lay);
+      sv.t.textContent = v.t.toFixed(2);
+      sv.rho.textContent = v.rho.toFixed(2);
+      sv.flax.textContent = String(Math.round(v.flax));
+      sv.n.textContent = String(v.n);
     }
     function select(id) {
       const lay = layupById(id);
@@ -2022,8 +2135,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     layersList.addEventListener("focusin", e => { const b = layerBtn(e); if (b && api) api.listHover(Number(b.dataset.i)); });
     layersList.addEventListener("focusout", () => api && api.listHover(-1));
     layersList.addEventListener("click", e => { const b = layerBtn(e); if (b && api) api.togglePin(Number(b.dataset.i)); });
-    playBtn.addEventListener("click", () => { userTouched = true; api && api.toggleExplode(); });
-    slider.addEventListener("input", () => { userTouched = true; api && api.setExplode(slider.value / 100); });
+    toggleBtn.addEventListener("click", () => { userTouched = true; api && api.toggleExplode(); });
     zoomIn.addEventListener("click", () => api && api.zoomBy(0.88));
     zoomOut.addEventListener("click", () => api && api.zoomBy(1.14));
 
@@ -2050,7 +2162,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         api.setStack(stackFor(layupById(layupId)), true);
         root.classList.add("lv-ready");
         status.textContent = "";
-        playBtn.disabled = false; slider.disabled = false;
+        toggleBtn.disabled = false;
         if (touch) api.focusCanvas();
         // a gentle one-off "explode" so visitors see what it does (skipped for reduced motion)
         if (!reduced()) setTimeout(() => { if (api && !userTouched) api.animateExplode(0.6); }, 700);
@@ -2328,9 +2440,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
 
       // ----- explode animation -----
       function onExplode() {
-        slider.value = String(Math.round(explode * 100));
-        slider.setAttribute("aria-valuetext", Math.round(explode * 100) + "% exploded");
-        setPlayLabel((explodeAnim ? explodeAnim.to : explode) >= 0.5);
+        setToggleLabel((explodeAnim ? explodeAnim.to : explode) >= 0.5);
       }
       function animateExplode(to) {
         if (reduced()) { explode = to; explodeAnim = null; onExplode(); wake(); return; }
@@ -2389,7 +2499,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         setStack,
         animateExplode,
         toggleExplode() { animateExplode((explodeAnim ? explodeAnim.to : explode) < 0.5 ? 1 : 0); },
-        setExplode(v) { explodeAnim = null; explode = clamp(v, 0, 1); onExplode(); wake(); },
         zoomBy(f) { setZoom(zoom * f); touchNow(); wake(); },
         listHover(i) { listIdx = i; if (i >= 0) labelAt = null; refresh(); },
         togglePin(i) { pinIdx = pinIdx === i ? -1 : i; labelAt = null; refresh(); },
@@ -2415,7 +2524,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
 
     return {
       start,
-      showCustom() { renderTabs(); select("custom"); start(); const b = tabs.querySelector('[aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); },
       destroy() { destroyed = true; if (api) api.destroy(); api = null; }
     };
   }
@@ -2441,19 +2549,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     if (layupIO) { layupIO.disconnect(); layupIO = null; }
     if (pageViewer) { pageViewer.destroy(); pageViewer = null; }
   }
-  // Called by the layup explorer's "View in 3D" button.
-  function sendToViewer(halfPlies) {
-    if (!pageViewer || !halfPlies.length) return;
-    const ply = p => ({ mat: p.mat, angle: p.ang, t: LAYUP_MATERIALS[p.mat].thickness });
-    customLayup = {
-      id: "custom", label: "Your layup", custom: true,
-      bottom: halfPlies.map(ply),                   // base → core: outer face first
-      top: halfPlies.slice().reverse().map(ply)     // core → topsheet: midplane first (mirrored)
-    };
-    pageViewer.showCustom();
-    $("layup-3d").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
-  }
-
   /* =====================================================================
      VIRTUAL 3-POINT BEND TEST (ASTM D7264) · self-contained block
      A plain 2D canvas (no libraries, so nothing extra to download): a
@@ -2579,8 +2674,8 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       // ----- DOM -----
       const tabs = h("div", { class: "lv-tabs", role: "group", "aria-label": "Choose a coupon" },
         coupons.map((k, i) => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(i === 0), onclick: () => select(i) }, k.c.label)));
-      const plyBtn = h("button", { class: "btn btn-ghost btn-sm bt-opt", type: "button", "aria-pressed": "false" }, "Show ply layers");
-      const cmpBtn = h("button", { class: "btn btn-ghost btn-sm bt-opt", type: "button", "aria-pressed": "false" }, "Compare coupons");
+      const plyBtn = h("button", { class: "btn btn-ghost btn-sm bt-opt", type: "button", "aria-pressed": "false" }, "Ply layers");
+      const cmpBtn = h("button", { class: "btn btn-ghost btn-sm bt-opt", type: "button", "aria-pressed": "false" }, "Compare all curves");
       const stage = h("div", { class: "bt-stage" });
       const canvas = h("canvas", { class: "bt-canvas", tabindex: "0", role: "img", "aria-describedby": uid + "-hint" });
       const legendTitle = h("span", {}), legendHi = h("span", {});
@@ -2596,12 +2691,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       const graphWrap = h("div", { class: "bt-graph-wrap" });
       const graph = h("canvas", { class: "bt-graph", "aria-hidden": "true" });
       graphWrap.append(graph);
-      // illustrative snowboarder scene, driven by the same load as the coupon
-      const riderStage = h("div", { class: "bt-rider-stage" });
-      const riderCanvas = h("canvas", { class: "bt-rider-canvas", "aria-hidden": "true" });
-      riderStage.append(riderCanvas);
-      const riderFig = h("figure", { class: "bt-rider" }, riderStage,
-        h("figcaption", {}, "Illustrative: board flex scaled to the coupon load."));
       const graphDesc = h("p", { class: "visually-hidden" });
       const val = {};
       const tile = (key, label, unit) => { val[key] = h("span", {}, "0"); return h("div", {}, h("dt", { text: label }), h("dd", {}, val[key], " ", h("small", {}, unit))); };
@@ -2623,14 +2712,12 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         h("div", { class: "bt-top" }, tabs, h("div", { class: "bt-opts" }, plyBtn, cmpBtn)),
         h("div", { class: "bt-main" },
           h("div", { class: "bt-left" }, stage, h("div", { class: "bt-controls" }, holdBtn, resetBtn), hint),
-          h("div", { class: "bt-side" }, h("div", { class: "bt-plots" }, graphWrap, riderFig), graphDesc, readouts, summary, table)),
+          h("div", { class: "bt-side" }, graphWrap, graphDesc, readouts, summary, table)),
         formula, note, live));
       host.classList.add("bt-ready");
       const ctx = canvas.getContext && canvas.getContext("2d");
       const gctx = graph.getContext && graph.getContext("2d");
       if (!ctx || !gctx) throw new Error("2D canvas not supported");
-      const rctx = riderCanvas.getContext("2d");
-      if (!rctx) riderFig.hidden = true;            // the scene is a bonus: the test works without it
 
       // ----- state → numbers (all TRUE values) -----
       function stateNow() {
@@ -2664,8 +2751,8 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
           fmt(c.span / c.thickness, 1) + " : 1  (L = " + fmt(c.span, 1) + " mm, b = " + fmt(c.width, 1) + " mm, h = " + fmt(c.thickness, 2) + " mm)";
         note.replaceChildren(
           c.placeholder ? h("span", { class: "illustrative" }, "Illustrative values, not test results") : null,
-          "Coupon thickness (and deflection, if it would be too small to see) is drawn exaggerated; the readouts and graph use the true values." +
-          (plyView && k.plies ? " Ply stresses use illustrative ply stiffnesses, scaled to carry the same bending moment as the whole coupon." : ""));
+          "Drawing exaggerated for visibility; readouts and graph use the true values." +
+          (plyView && k.plies ? " Ply stresses use illustrative ply stiffnesses." : ""));
         tbody.replaceChildren(...coupons.map((q, i) => h("tr", { class: i === cur ? "is-active" : null },
           h("th", { scope: "row" }, h("span", { class: "bt-key", style: "background:" + q.c.colour, "aria-hidden": "true" }), q.c.label),
           h("td", { text: fmt(q.c.modulus, 1) }),
@@ -2673,8 +2760,8 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
           h("td", { text: fmt(q.curve.ef * 100, 2) }),
           h("td", { text: fmt(q.c.density * q.c.thickness, 2) }))));
         hint.textContent = isPhone()
-          ? "Press and hold the button to load the coupon; let go to pause."
-          : "Press and hold on the coupon or the button (or hold the space bar when either is focused). Let go to pause.";
+          ? "Press and hold the button; let go to pause."
+          : "Hold on the coupon or the button (or the space bar). Let go to pause.";
       }
       function renderSummary() {
         const k = coupons[cur];
@@ -2708,228 +2795,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         holdBtn.setAttribute("aria-disabled", String(failed));
       }
 
-      // ----- snowboarder scene (illustrative; driven by the same load value as the coupon) -----
-      // Drawn in "scene units" with y pointing up. The board runs from the tail (x = −1)
-      // to the nose (x = +1); the rider faces down the slope towards the nose.
-      const RL = 62, XB = -0.38, XF = 0.32, BT = 3.6;  // board half-length, back / front foot, board thickness
-      const rd = { mode: "rest", flex: 0, t: 0, A: 0, H: 0, T: 0, f0: 0 };
-      const easeOutR = t => 1 - Math.pow(1 - t, 3);
-      const lerp = (a, b, t) => a + (b - a) * t;
-      const riderLoad = () => clamp(stateNow().F / coupons[cur].peakLoad, 0, 1); // same as load ÷ peak load
-
-      function riderReset() { rd.mode = "rest"; rd.flex = 0; rd.t = 0; }
-      function riderBreak() { rd.mode = "broken"; rd.t = 0; }
-      function riderOllie() {
-        if (failed || rd.mode === "broken" || rd.mode === "ollie") return;
-        const A = clamp(rd.flex, 0, 1);
-        if (reduced() || A < 0.05) { rd.mode = "rest"; if (reduced()) rd.flex = 0; return; } // reduced motion: flex only
-        rd.mode = "ollie"; rd.t = 0; rd.A = A; rd.f0 = rd.flex;
-        rd.H = 14 + 40 * A;          // more load at release = a higher pop (capped at 54 units)
-        rd.T = 0.42 + 0.36 * A;      // and more airtime
-      }
-      // advance the animation; returns true while something is still moving
-      function riderUpdate(dt) {
-        if (rd.mode === "broken") { rd.t += dt; return !reduced() && rd.t < 3.6; }
-        if (rd.mode === "ollie") {
-          rd.t += dt;
-          if (rd.t >= rd.T + 0.3) { rd.mode = holding ? "load" : "rest"; rd.flex = 0; }
-          return true;
-        }
-        if (holding) rd.mode = "load"; else if (rd.mode === "load") rd.mode = "rest";
-        const target = rd.mode === "load" ? riderLoad() : 0;
-        if (reduced()) rd.flex = target;
-        else rd.flex += (target - rd.flex) * (1 - Math.exp(-dt / 0.07));
-        if (Math.abs(target - rd.flex) < 0.001) { rd.flex = target; return false; }
-        return true;
-      }
-      // pose for the current moment: flex (+ = tail pressed, nose lifting), crouch, lift and tilt
-      function riderPose() {
-        const p = { lift: 0, tilt: 0, flex: rd.flex, colour: rd.flex, crouch: 0.75 * rd.flex, press: rd.flex, arms: 0.2 * rd.flex };
-        if (rd.mode !== "ollie") return p;
-        const t = rd.t, A = rd.A, T = rd.T;
-        p.press = 0;
-        if (t < T) {                                       // pop and airtime
-          const u = t / T, pop = Math.min(1, t / 0.09);
-          p.lift = rd.H * 4 * u * (1 - u);
-          p.tilt = 0.5 * A * Math.sin(Math.PI * Math.min(1, u * 1.5)) * (1 - 0.5 * u); // tail pop: nose up, then level
-          p.flex = t < 0.09 ? lerp(rd.f0, -0.45 * A, easeOutR(pop))
-            : -0.45 * A * Math.exp(-(t - 0.09) / 0.09) * Math.cos((t - 0.09) * 28);    // board snaps back and rings out
-          p.crouch = t < 0.09 ? lerp(0.75 * rd.f0, -0.3, easeOutR(pop))
-            : lerp(-0.3, 0.55 * A, Math.sin(Math.PI * clamp((t - 0.09) / (T - 0.09), 0, 1))); // spring up, tuck, extend
-          p.arms = Math.sin(Math.PI * u);
-        } else {                                           // soft landing
-          const v = clamp((t - T) / 0.3, 0, 1);
-          p.crouch = -0.3 * (1 - v) + 0.5 * A * Math.sin(Math.PI * v);
-          p.flex = 0.3 * A * Math.sin(Math.PI * v);
-          p.arms = 0.4 * (1 - v);
-        }
-        p.colour = Math.abs(p.flex);
-        return p;
-      }
-      function boardY(x, flex) {                           // board centre-line height above the snow
-        let y = BT / 2;
-        const ax = Math.abs(x);
-        if (ax > 0.84) y += 7 * Math.pow((ax - 0.84) / 0.16, 2);                    // kicked tips
-        if (flex > 0 && x > XB) y += 15 * flex * Math.pow((x - XB) / (1 - XB), 2);  // tail pressed: nose lifts
-        if (flex < 0 && x < XF) y += 15 * -flex * Math.pow((XF - x) / (1 + XF), 2); // snap-back: tail flicks up
-        return y;
-      }
-      const footAt = (x, flex) => [x * RL, boardY(x, flex) + BT / 2];
-      function drawBoard(g, flex, colour, breakA) {
-        const N = 44, XC = 0.04 * RL, tail = [], nose = [];
-        for (let i = 0; i <= N; i++) {
-          const u = -1 + 2 * i / N;
-          let x = u * RL, y = boardY(u, flex);
-          const isNose = breakA && x >= XC;
-          if (breakA) {                                    // snapped: both halves tip up into a V
-            const dx = x - XC, ph = dx < 0 ? -breakA : breakA, c = Math.cos(ph), sn = Math.sin(ph);
-            x = XC + dx * c - y * sn + (dx < 0 ? -1.2 : 1.2);
-            y = dx * sn + y * c;
-          }
-          (isNose ? nose : tail).push([x, y, u]);
-        }
-        // same colour scale as the coupon: bending stress peaks at the back foot
-        const tint = u => breakA ? 0.92 * Math.exp(-Math.abs(u - 0.04) * 3.5)
-          : clamp(colour, 0, 1) * (u < XB ? (u + 1) / (XB + 1) : (1 - u) / (1 - XB));
-        [tail, nose].forEach(pts => {
-          if (pts.length < 2) return;
-          g.strokeStyle = INK; g.lineWidth = BT + 2.2;
-          g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
-          g.lineWidth = BT;
-          for (let i = 0; i < pts.length - 1; i++) {
-            g.strokeStyle = LUT[bucketOf(tint((pts[i][2] + pts[i + 1][2]) / 2))];
-            g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke();
-          }
-        });
-        if (breakA) {                                      // a little "snap" burst at the crack
-          const f = reduced() ? 1 : clamp(1 - rd.t / 1.2, 0, 1);
-          if (f > 0) {
-            g.strokeStyle = "rgba(255,90,31," + f.toFixed(3) + ")"; g.lineWidth = 1.4;
-            [-0.9, -0.45, 0, 0.45, 0.9].forEach(a => {
-              const dx = Math.sin(a), dy = Math.cos(a);
-              g.beginPath(); g.moveTo(XC + dx * 7, 4 + dy * 7); g.lineTo(XC + dx * 12, 4 + dy * 12); g.stroke();
-            });
-          }
-        }
-      }
-      // original, simple flat-vector rider: navy kit, orange beanie and jacket stripe
-      function drawRider(g, fb, ff, pose) {
-        const LEG = 17;
-        const hipH = clamp(31 - 13 * pose.crouch, 15, 33.4);
-        const hip = [(fb[0] + ff[0]) / 2 - 7 * pose.press, (fb[1] + ff[1]) / 2 + hipH];
-        const knee = foot => {
-          const dx = hip[0] - foot[0], dy = hip[1] - foot[1], d0 = Math.hypot(dx, dy) || 1, d = Math.min(d0, 2 * LEG - 0.01);
-          const hk = Math.sqrt(Math.max(0, LEG * LEG - d * d / 4));
-          let nx = dy / d0, ny = -dx / d0;
-          if (nx < 0) { nx = -nx; ny = -ny; }              // knees bend towards the nose
-          return [foot[0] + dx / 2 + nx * hk, foot[1] + dy / 2 + ny * hk];
-        };
-        const a = 0.12 + 0.32 * pose.crouch - 0.22 * pose.press; // torso lean (+ = towards the nose)
-        const sa = Math.sin(a), ca = Math.cos(a);
-        const sh = [hip[0] + 27 * sa, hip[1] + 27 * ca], head = [sh[0] + 11 * sa, sh[1] + 11 * ca];
-        const up = pose.arms;
-        const poly = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); };
-        const boot = f => { g.fillStyle = "#0B1C37"; g.beginPath(); if (g.roundRect) g.roundRect(f[0] - 5, f[1] - 0.6, 10, 5, 2); else g.rect(f[0] - 5, f[1] - 0.6, 10, 5); g.fill(); };
-        // back arm and back leg (behind the body)
-        poly([sh, [sh[0] - 8, sh[1] - 4 + 6 * up], [sh[0] - 17, sh[1] - 10 + 16 * up]], "#0B1C37", 5.5);
-        poly([fb, knee(fb), hip], "#2A4A78", 7); boot(fb);
-        poly([ff, knee(ff), hip], "#2A4A78", 7); boot(ff);
-        // jacket with an orange stripe
-        poly([hip, sh], INK, 15);
-        const mx = hip[0] + 16 * sa, my = hip[1] + 16 * ca;
-        poly([[mx - 7 * ca, my + 7 * sa], [mx + 7 * ca, my - 7 * sa]], "#FF5A1F", 3);
-        // front arm
-        poly([sh, [sh[0] + 9, sh[1] - 3 + 6 * up], [sh[0] + 18, sh[1] - 12 + 20 * up]], INK, 5.5);
-        // head, goggles, beanie
-        g.save(); g.translate(head[0], head[1]); g.rotate(-a);
-        g.fillStyle = "#F3DCC8"; g.beginPath(); g.arc(0, 0, 8.5, 0, Math.PI * 2); g.fill();
-        g.fillStyle = INK; g.fillRect(-8.6, -3, 17.2, 3);
-        g.fillStyle = "#7FAAD6"; g.fillRect(2, -3.8, 7.4, 4.6);
-        g.fillStyle = "#FFFFFF"; g.fillRect(6.6, -1.6, 1.6, 1.4);
-        g.fillStyle = "#FF5A1F"; g.beginPath(); g.arc(0, 0.8, 9.2, 0, Math.PI); g.fill();
-        g.fillStyle = "#D9430C"; g.fillRect(-9.4, 0.4, 18.8, 2.8);
-        g.fillStyle = "#FF5A1F"; g.beginPath(); g.arc(0, 11.4, 2.8, 0, Math.PI * 2); g.fill();
-        g.restore();
-        return head;
-      }
-      function star(g, x, y, r, col) {
-        g.fillStyle = col; g.beginPath();
-        g.moveTo(x, y + r); g.lineTo(x + r * 0.3, y + r * 0.3); g.lineTo(x + r, y); g.lineTo(x + r * 0.3, y - r * 0.3);
-        g.lineTo(x, y - r); g.lineTo(x - r * 0.3, y - r * 0.3); g.lineTo(x - r, y); g.lineTo(x - r * 0.3, y + r * 0.3);
-        g.closePath(); g.fill();
-      }
-      function drawRiderScene() {
-        if (!rctx || !RW || !RH) return;
-        const g = rctx;
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        g.clearRect(0, 0, RW, RH);
-        const sc = Math.min(RW / 220, RH / 200), th = 9 * Math.PI / 180, tn = Math.tan(th);
-        const Ox = RW / 2 - 40 * sc, Oy = RH / 2 + 60 * sc;   // board centre, sitting on the slope
-        const yAt = x => Oy + (x - Ox) * tn;
-        // distant hills (recessive), then the snowy slope
-        g.fillStyle = "rgba(207,227,245,.9)";
-        g.beginPath(); g.moveTo(0, yAt(0) - 58 * sc);
-        g.quadraticCurveTo(RW * 0.3, yAt(RW * 0.3) - 92 * sc, RW * 0.62, yAt(RW * 0.62) - 50 * sc);
-        g.quadraticCurveTo(RW * 0.85, yAt(RW * 0.85) - 74 * sc, RW, yAt(RW) - 40 * sc);
-        g.lineTo(RW, RH); g.lineTo(0, RH); g.closePath(); g.fill();
-        const snow = g.createLinearGradient(0, yAt(0), 0, RH);
-        snow.addColorStop(0, "#FFFFFF"); snow.addColorStop(1, "#DCEAF7");
-        g.fillStyle = snow;
-        g.beginPath(); g.moveTo(0, yAt(0)); g.lineTo(RW, yAt(RW)); g.lineTo(RW, RH); g.lineTo(0, RH); g.closePath(); g.fill();
-        g.strokeStyle = "rgba(19,41,75,.18)"; g.lineWidth = 1.2;
-        g.beginPath(); g.moveTo(0, yAt(0)); g.lineTo(RW, yAt(RW)); g.stroke();
-
-        g.save();
-        g.translate(Ox, Oy); g.rotate(th); g.scale(sc, -sc);   // slope-aligned, y up
-        g.lineJoin = "round"; g.lineCap = "round";
-        const pose = riderPose();
-        g.fillStyle = "rgba(19,41,75," + (0.16 / (1 + pose.lift / 30)).toFixed(3) + ")"; // contact shadow
-        g.beginPath(); g.ellipse(0, -0.5, RL * 1.02 / (1 + pose.lift / 120), 3, 0, 0, Math.PI * 2); g.fill();
-        if (rd.mode === "broken") {
-          const anim = !reduced();
-          drawBoard(g, 0, 0, anim ? 0.24 * easeOutR(Math.min(1, rd.t / 0.25)) : 0.2);
-          const fb = footAt(XB, 0), ff = footAt(XF, 0);
-          if (!anim) drawRider(g, fb, ff, { crouch: 0.2, press: 0, arms: 0 });
-          else {
-            // gentle cartoon tumble down the slope into the snow
-            const p = clamp((rd.t - 0.06) / 0.9, 0, 1), e = easeIO(p);
-            const piv = [(fb[0] + ff[0]) / 2, BT];
-            const tog = (f, sg) => [lerp(f[0], piv[0] + sg * 3, e), lerp(f[1], BT, e)];
-            const rot = -1.5 * e, tx = 26 * e, ty = 14 * Math.sin(Math.PI * p) + 4 * e;
-            g.save(); g.translate(piv[0] + tx, piv[1] + ty); g.rotate(rot); g.translate(-piv[0], -piv[1]);
-            const hd = drawRider(g, tog(fb, -1), tog(ff, 1), { crouch: 0.3 * (1 - e), press: 0, arms: 1.1 * Math.sin(Math.PI * p) });
-            g.restore();
-            const vx = hd[0] - piv[0], vy = hd[1] - piv[1], c = Math.cos(rot), sn = Math.sin(rot);
-            const hx = piv[0] + tx + vx * c - vy * sn, hy = piv[1] + ty + vx * sn + vy * c;
-            if (rd.t > 0.85 && rd.t < 1.6) {               // puff of snow
-              const q = (rd.t - 0.85) / 0.75;
-              g.fillStyle = "rgba(255,255,255," + (0.95 * (1 - q)).toFixed(3) + ")";
-              g.strokeStyle = "rgba(127,170,214," + (0.6 * (1 - q)).toFixed(3) + ")"; g.lineWidth = 0.8;
-              [[-40, 1], [-28, 3], [-14, 4], [0, 3], [12, 5]].forEach(([dx, dy], i) => {
-                g.beginPath(); g.arc(hx + dx * (1 + q * 0.4), dy + q * 6, 2.5 + q * (5 + i % 3), 0, Math.PI * 2); g.fill(); g.stroke();
-              });
-            }
-            if (rd.t > 1 && rd.t < 3.4) {                  // a few dizzy stars, then still
-              const q = rd.t - 1, fade = Math.min(1, q / 0.3) * Math.min(1, (3.4 - rd.t) / 0.4);
-              g.globalAlpha = fade;
-              for (let i = 0; i < 3; i++) {
-                const an = q * 4 + i * 2.094;
-                star(g, hx + Math.cos(an) * 11, hy + 15 + Math.sin(an) * 3.5, 2.6, i === 1 ? "#FF5A1F" : INK);
-              }
-              g.globalAlpha = 1;
-            }
-          }
-        } else {
-          g.save();
-          g.translate(0, pose.lift);
-          if (pose.tilt) { g.translate(-RL, 0); g.rotate(pose.tilt); g.translate(RL, 0); } // pivot on the tail
-          drawBoard(g, pose.flex, pose.colour, 0);
-          drawRider(g, footAt(XB, pose.flex), footAt(XF, pose.flex), pose);
-          g.restore();
-        }
-        g.restore();
-      }
-
       // ----- actions -----
       function select(i) {
         stopHold(true);
@@ -2944,7 +2809,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       function reset(quiet) {
         stopHold(true);
         prog = 0; failed = false; crackP = 0; holdT = 0;
-        riderReset();
         renderSummary(); describe(); drawAll();
         if (!quiet) live.textContent = "Coupon reset. Ready to load.";
       }
@@ -2962,7 +2826,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         holding = false;
         holdBtn.classList.remove("is-holding");
         document.documentElement.classList.remove("bt-holding");
-        if (!failed && !quiet) riderOllie();       // let go early: the rider pops an ollie
         wake();
         if (!failed && !quiet) {
           const st = stateNow();
@@ -2975,7 +2838,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         const k = coupons[cur];
         prog = 1; failed = true; crackP = reduced() ? 1 : 0;
         holding = false;
-        riderBreak();
         holdBtn.classList.remove("is-holding");
         document.documentElement.classList.remove("bt-holding");
         renderSummary(); describe();
@@ -3016,22 +2878,19 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       on(cmpBtn, "click", () => { compare = !compare; renderText(); describe(); drawAll(); live.textContent = compare ? "Comparing all coupons on one graph. A table below the graph lists the values." : "Showing one coupon."; });
 
       // ----- sizing & loop -----
-      let SW = 0, SH = 0, GW = 0, GH = 0, RW = 0, RH = 0, dpr = 1, visible = true, last = 0;
+      let SW = 0, SH = 0, GW = 0, GH = 0, dpr = 1, visible = true, last = 0;
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         const r1 = stage.getBoundingClientRect(), r2 = graphWrap.getBoundingClientRect();
         SW = r1.width; SH = r1.height; GW = r2.width; GH = r2.height;
         canvas.width = Math.max(1, Math.round(SW * dpr)); canvas.height = Math.max(1, Math.round(SH * dpr));
         graph.width = Math.max(1, Math.round(GW * dpr)); graph.height = Math.max(1, Math.round(GH * dpr));
-        const r3 = riderStage.getBoundingClientRect();
-        RW = r3.width; RH = r3.height;
-        riderCanvas.width = Math.max(1, Math.round(RW * dpr)); riderCanvas.height = Math.max(1, Math.round(RH * dpr));
         renderText();
         drawAll();
       }
       if ("ResizeObserver" in window) {
         const ro = new ResizeObserver(() => { try { resize(); } catch (err) { fail(err); } });
-        ro.observe(stage); ro.observe(graphWrap); ro.observe(riderStage);
+        ro.observe(stage); ro.observe(graphWrap);
         cleanups.push(() => ro.disconnect());
       } else on(window, "resize", resize);
       if ("IntersectionObserver" in window) {
@@ -3062,7 +2921,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
             busy = true;
           }
           if (failed && crackP < 1) { crackP = Math.min(1, crackP + dt / 0.7); busy = true; }
-          if (riderUpdate(dt)) busy = true;
           drawAll();
           if (busy) wake(); else last = 0;
         } catch (err) { fail(err); }
@@ -3071,7 +2929,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         if (destroyed) return;
         drawCoupon();
         drawGraph();
-        drawRiderScene();
         updateReadouts();
       }
 
@@ -3424,6 +3281,276 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
   }
 
   /* =====================================================================
+     WHY FLAX? · energy gauges + bumpy-run vibration damping (2D canvas)
+     Uses FLAX_BENEFITS and VIBRATION from the content section. Each bump
+     sets the board ringing in its first bending mode; the ringing dies
+     away as e^(−ζωt), so a higher damping ratio ζ settles faster.
+     The gauges fill and the run plays when each comes into view; Replay
+     (or picking another design) runs it again. Reduced motion: filled
+     gauges, a still board and static decay curves.
+     ===================================================================== */
+  let whyFlax = null;
+  function createWhyFlax(root) {
+    let destroyed = false, raf = 0;
+    const cleanups = [];
+    const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); cleanups.push(() => el.removeEventListener(ev, fn, o)); };
+    const D = FLAX_BENEFITS;
+    const FONT = "'Nunito Sans', system-ui, sans-serif", INK = "#13294B", SOFT = "#3D4F6E";
+    const OMEGA = 2 * Math.PI * VIBRATION.frequencyHz;
+    const fmtE = v => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
+    const after1s = d => Math.exp(-d.damping * OMEGA);          // amplitude left 1 s after a bump
+    let sel = 0, started = false;
+
+    $("why-note").replaceChildren(...(D.some(d => d.placeholder)
+      ? [h("span", { class: "illustrative" }, "Illustrative values"), "Placeholder energy and damping figures, not measured data."] : []));
+
+    /* ----- energy gauges ----- */
+    const maxE = Math.max(...D.map(d => d.energy)) || 1;
+    const gauges = D.map(d => {
+      const num = h("span", {}, reduced() ? fmtE(d.energy) : "0");
+      const fill = h("span", { class: "gauge-fill", style: "background:" + d.colour });
+      const li = h("li", {},
+        h("div", { class: "gauge-top", "aria-hidden": "true" }, h("span", { text: d.label }),
+          h("span", { class: "gauge-val" }, num, " ", h("small", {}, FLAX_ENERGY_UNIT))),
+        h("span", { class: "gauge-track", "aria-hidden": "true" }, fill),
+        h("span", { class: "visually-hidden" }, d.label + ": " + fmtE(d.energy) + " " + FLAX_ENERGY_UNIT));
+      return { d, num, fill, li };
+    });
+    $("why-gauges").replaceChildren(...gauges.map(g => g.li));
+    let gaugesDone = false;
+    function fillGauges() {
+      if (gaugesDone || destroyed) return;
+      gaugesDone = true;
+      gauges.forEach(g => { g.fill.style.width = (g.d.energy / maxE * 100).toFixed(1) + "%"; });
+      if (reduced()) { gauges.forEach(g => { g.num.textContent = fmtE(g.d.energy); }); return; }
+      const t0 = performance.now();
+      (function step(now) {
+        if (destroyed) return;
+        const p = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - p, 3);
+        gauges.forEach(g => { g.num.textContent = fmtE(g.d.energy * e); });
+        if (p < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+
+    /* ----- design chips ----- */
+    const chips = $("why-chips");
+    chips.replaceChildren(...D.map((d, i) => h("button", { class: "lv-tab", type: "button", "aria-pressed": String(i === sel), onclick: () => choose(i) },
+      h("i", { class: "bt-key", style: "background:" + d.colour, "aria-hidden": "true" }), d.label)));
+
+    /* ----- canvases ----- */
+    const rideStage = $("why-ride-stage"), ride = $("why-ride"), decayWrap = $("why-decay-wrap"), decay = $("why-decay");
+    const rctx = ride.getContext && ride.getContext("2d"), dctx = decay.getContext && decay.getContext("2d");
+    const meter = $("why-chatter"), meterLabel = $("why-chatter-label"), replayBtn = $("why-replay"), desc = $("why-decay-desc");
+    if (!rctx || !dctx) { rideStage.parentNode.hidden = true; replayBtn.hidden = true; }
+
+    /* ----- the run: board centre moves along the slope at SPEED (scene units/s) ----- */
+    const L = 120, FOOT = 0.35 * L, SPEED = 95, BUMPS = [150, 345, 540], BH = 9, BW = 13;
+    const RUN_END = (BUMPS[BUMPS.length - 1] + FOOT) / SPEED + 0.6;
+    const ground = s => { let y = 0; for (const b of BUMPS) { const u = (s - b) / BW; if (u > -4 && u < 4) y += BH * Math.exp(-u * u); } return y; };
+    let t = 0, running = false, hits = [], graphP = 1;
+    function vib() {
+      const z = D[sel].damping, wd = OMEGA * Math.sqrt(Math.max(0, 1 - z * z));
+      let disp = 0, env = 0;
+      hits.forEach(q => { const dt = t - q.t, e = q.a * Math.exp(-z * OMEGA * dt); env += e; disp += e * Math.sin(wd * dt); });
+      return { disp, env };
+    }
+
+    let RW = 0, RH = 0, DW = 0, DH = 0, dpr = 1, visible = !("IntersectionObserver" in window), last = 0;
+    function drawRide() {
+      if (!rctx || !RW || !RH) return;
+      const g = rctx;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, RW, RH);
+      // distant hills (recessive)
+      g.fillStyle = "rgba(207,227,245,.9)";
+      g.beginPath(); g.moveTo(0, RH * 0.42);
+      g.quadraticCurveTo(RW * 0.28, RH * 0.18, RW * 0.55, RH * 0.4);
+      g.quadraticCurveTo(RW * 0.8, RH * 0.26, RW, RH * 0.5);
+      g.lineTo(RW, RH); g.lineTo(0, RH); g.closePath(); g.fill();
+
+      const sc = Math.min(RW / 300, RH / 185), sb = SPEED * t, X0 = -270, X1 = 270;
+      g.save();
+      g.translate(RW * 0.5, RH * 0.5); g.rotate(10 * Math.PI / 180); g.scale(sc, -sc); // slope-aligned, y up
+      g.lineJoin = "round"; g.lineCap = "round";
+      // snow
+      g.beginPath(); g.moveTo(X0, -320);
+      for (let x = X0; x <= X1; x += 3) g.lineTo(x, ground(sb + x));
+      g.lineTo(X1, -320); g.closePath();
+      g.fillStyle = "#FFFFFF"; g.fill();
+      g.beginPath();
+      for (let x = X0; x <= X1; x += 3) (x === X0 ? g.moveTo(x, ground(sb + x)) : g.lineTo(x, ground(sb + x)));
+      g.strokeStyle = "rgba(19,41,75,.22)"; g.lineWidth = 1.3 / sc; g.stroke();
+      // course poles, so you can see the board moving on flat snow
+      for (let p = Math.ceil((sb + X0) / 110) * 110; p < sb + X1; p += 110) {
+        const x = p - sb, y = ground(p);
+        g.strokeStyle = "rgba(19,41,75,.35)"; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 34); g.stroke();
+        g.fillStyle = "#FF5A1F"; g.beginPath(); g.moveTo(x, y + 34); g.lineTo(x + 11, y + 30); g.lineTo(x, y + 26); g.closePath(); g.fill();
+      }
+      // the board: rides the snow under its feet, flexing in its first bending mode
+      const v = reduced() ? { disp: 0, env: 0 } : vib();
+      const yT = ground(sb - FOOT), yN = ground(sb + FOOT), lift = Math.max(0, ground(sb) - (yT + yN) / 2);
+      const pts = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = -1 + i / 20, x = u * L / 2;
+        const base = yT + (yN - yT) * (x + FOOT) / (2 * FOOT) + lift + 2.4;
+        const tip = 7 * Math.pow(Math.max(0, (Math.abs(u) - 0.8) / 0.2), 2);
+        pts.push([x, base + tip + 10 * (u * u - 0.35) * v.disp]);
+      }
+      const col = D[sel].colour;
+      [[INK, 5.4], [col, 3.4]].forEach(([c, w]) => {
+        g.strokeStyle = c; g.lineWidth = w;
+        g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+      });
+      g.fillStyle = INK;                                  // bindings
+      [6, 34].forEach(i => { const [x, y] = pts[i]; g.fillRect(x - 6, y + 2, 12, 5); });
+      // chatter marks at the tips while it's still ringing
+      if (v.env > 0.08) {
+        g.strokeStyle = "rgba(217,67,12," + Math.min(0.9, v.env).toFixed(3) + ")"; g.lineWidth = 1.5;
+        [0, 40].forEach(i => {
+          const [x, y] = pts[i], sg = i ? 1 : -1;
+          [0, 1, 2].forEach(k => { g.beginPath(); g.moveTo(x + sg * (4 + k * 4), y + 4 + k * 3); g.lineTo(x + sg * (8 + k * 4), y + 9 + k * 3); g.stroke(); });
+        });
+      }
+      g.restore();
+    }
+    function drawDecay() {
+      if (!dctx || !DW || !DH) return;
+      const g = dctx, T = VIBRATION.graphSeconds;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, DW, DH);
+      const pl = 30, pr = 10, pt = 22, pb = 30;
+      const PX = tt => pl + tt / T * (DW - pl - pr), PY = a => pt + (1 - a) / 2 * (DH - pt - pb);
+      g.font = "600 10px " + FONT; g.fillStyle = SOFT; g.lineWidth = 1;
+      g.textAlign = "right"; g.textBaseline = "middle";
+      [-1, 0, 1].forEach(a => {
+        g.strokeStyle = a ? "rgba(19,41,75,.08)" : "rgba(19,41,75,.4)";
+        g.beginPath(); g.moveTo(pl, PY(a)); g.lineTo(DW - pr, PY(a)); g.stroke();
+        g.fillText(String(a), pl - 5, PY(a));
+      });
+      g.textAlign = "center"; g.textBaseline = "top";
+      const step = T > 3 ? 1 : 0.5;
+      for (let v = 0; v <= T + 1e-9; v += step) g.fillText(String(v), PX(v), DH - pb + 5);
+      g.fillText("Time (s)", pl + (DW - pl - pr) / 2, DH - 13);
+      g.textAlign = "left"; g.font = "700 10px " + FONT; g.fillText("Vibration amplitude", pl, 5);
+      // all four curves, the selected one last and bold
+      const tEnd = T * graphP, n = Math.max(2, Math.round(420 * graphP));
+      D.map((d, i) => i).filter(i => i !== sel).concat(sel).forEach(i => {
+        const d = D[i], z = d.damping, wd = OMEGA * Math.sqrt(Math.max(0, 1 - z * z)), hot = i === sel;
+        g.globalAlpha = hot ? 1 : 0.32; g.strokeStyle = d.colour; g.lineWidth = hot ? 2.2 : 1.2;
+        g.beginPath();
+        for (let k = 0; k <= n; k++) { const tt = tEnd * k / n, a = Math.exp(-z * OMEGA * tt) * Math.cos(wd * tt); k ? g.lineTo(PX(tt), PY(a)) : g.moveTo(PX(tt), PY(a)); }
+        g.stroke();
+        if (hot) {                                        // dashed envelope e^(−ζωt)
+          g.setLineDash([4, 3]); g.lineWidth = 1;
+          [1, -1].forEach(sg => { g.beginPath(); for (let k = 0; k <= n; k++) { const tt = tEnd * k / n; const y = PY(sg * Math.exp(-z * OMEGA * tt)); k ? g.lineTo(PX(tt), y) : g.moveTo(PX(tt), y); } g.stroke(); });
+          g.setLineDash([]);
+        }
+      });
+      g.globalAlpha = 1;
+      g.fillStyle = INK; g.font = "700 10px " + FONT; g.textAlign = "right"; g.textBaseline = "top";
+      g.fillText(D[sel].label + " · ζ = " + (D[sel].damping * 100).toFixed(1) + " %", DW - pr, 5);
+    }
+    function updateMeter() {
+      const env = reduced() || !rctx ? after1s(D[sel]) : vib().env;
+      meter.style.width = (clamp(env / 1.4, 0, 1) * 100).toFixed(1) + "%";
+      const txt = reduced() ? "Chatter 1 s after a bump" : "Chatter";
+      if (meterLabel.textContent !== txt) meterLabel.textContent = txt;
+    }
+    function drawAll() { if (destroyed) return; drawRide(); drawDecay(); updateMeter(); }
+    function describe() {
+      const d = D[sel];
+      ride.setAttribute("aria-label", "Side view of the " + d.label + " board riding over three bumps. One second after each bump its vibration has fallen to " +
+        Math.round(after1s(d) * 100) + " percent.");
+      desc.textContent = "Vibration decay graph, amplitude against time after a bump. After one second: " +
+        D.map(q => q.label + " " + Math.round(after1s(q) * 100) + " percent").join(", ") + ". Lower means it settles faster.";
+    }
+
+    /* ----- playback ----- */
+    function wake() { if (!raf && !destroyed && visible && !document.hidden) raf = requestAnimationFrame(frame); }
+    function frame(now) {
+      raf = 0;
+      if (destroyed) return;
+      const dt = last ? clamp((now - last) / 1000, 0, 0.05) : 1 / 60;
+      last = now;
+      let busy = false;
+      if (running) {
+        const s0 = SPEED * t;
+        t += dt;
+        const s1 = SPEED * t;
+        BUMPS.forEach(b => [[FOOT, 0.7], [-FOOT, 1]].forEach(([off, a]) => { if (s0 + off < b && s1 + off >= b) hits.push({ t, a }); }));
+        const z = D[sel].damping;
+        hits = hits.filter(q => q.a * Math.exp(-z * OMEGA * (t - q.t)) > 0.003);
+        if ((t > RUN_END && vib().env < 0.02) || t > 18) running = false; else busy = true;
+      }
+      if (graphP < 1) { graphP = Math.min(1, graphP + dt / 2.4); busy = true; }
+      drawAll();
+      if (busy) wake(); else last = 0;
+    }
+    function play() {
+      t = 0; hits = [];
+      if (reduced()) { running = false; graphP = 1; drawAll(); return; }
+      running = true; graphP = 0; last = 0;
+      drawAll(); wake();
+    }
+    function choose(i) {
+      sel = i;
+      chips.querySelectorAll(".lv-tab").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+      describe();
+      if (started) play(); else drawAll();
+    }
+    on(replayBtn, "click", () => { started = true; play(); });
+    replayBtn.hidden = reduced() || !rctx;
+    if (reduceMQ.addEventListener) on(reduceMQ, "change", () => { replayBtn.hidden = reduced() || !rctx; if (reduced()) { running = false; graphP = 1; t = 0; hits = []; } drawAll(); });
+    on(document, "visibilitychange", () => { if (!document.hidden) { last = 0; wake(); } });
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r1 = rideStage.getBoundingClientRect(), r2 = decayWrap.getBoundingClientRect();
+      RW = r1.width; RH = r1.height; DW = r2.width; DH = r2.height;
+      ride.width = Math.max(1, Math.round(RW * dpr)); ride.height = Math.max(1, Math.round(RH * dpr));
+      decay.width = Math.max(1, Math.round(DW * dpr)); decay.height = Math.max(1, Math.round(DH * dpr));
+      drawAll();
+    }
+    if ("ResizeObserver" in window) {
+      const ro = new ResizeObserver(() => resize());
+      ro.observe(rideStage); ro.observe(decayWrap);
+      cleanups.push(() => ro.disconnect());
+    } else on(window, "resize", resize);
+
+    if ("IntersectionObserver" in window) {
+      const io1 = new IntersectionObserver(([en]) => { if (en.isIntersecting) { io1.disconnect(); fillGauges(); } }, { rootMargin: "0px 0px -15% 0px" });
+      io1.observe($("why-energy"));
+      const io2 = new IntersectionObserver(([en]) => {
+        visible = en.isIntersecting;
+        if (!visible) { cancelAnimationFrame(raf); raf = 0; last = 0; return; }
+        if (!started) { started = true; play(); } else wake();
+      }, { rootMargin: "0px 0px -15% 0px" });
+      io2.observe(rideStage);
+      cleanups.push(() => { io1.disconnect(); io2.disconnect(); });
+    } else { fillGauges(); started = true; play(); }
+
+    describe();
+    resize();
+    return {
+      destroy() {
+        destroyed = true;
+        cancelAnimationFrame(raf); raf = 0;
+        cleanups.splice(0).forEach(f => { try { f(); } catch (e) { /* ignore */ } });
+      }
+    };
+  }
+  function activateWhyFlax() {
+    const root = $("why-flax");
+    if (!root || whyFlax) return;
+    try { whyFlax = createWhyFlax(root); }
+    catch (err) { if (window.console) console.warn("Why flax feature unavailable:", err); }
+  }
+  function deactivateWhyFlax() {
+    if (whyFlax) { whyFlax.destroy(); whyFlax = null; }
+  }
+
+  /* =====================================================================
      PROJECT FEATURE PANEL
      The area under the carousel shows one panel per carousel project and
      follows the active slide. A panel holds the standard overview card
@@ -3436,9 +3563,10 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
        activate / deactivate:  start / stop it when its panel is shown / hidden
      To add a feature: write a build() here, then add its name to a project's features. */
   const FEATURE_LIBRARY = {
+    "why-flax":       { el: "why-flax",       activate: activateWhyFlax,     deactivate: deactivateWhyFlax },
     "layup-viewer":   { el: "layup-3d",       activate: activateLayupViewer, deactivate: deactivateLayupViewer },
     "bend-test":      { el: "bend-test",      activate: activateBendTest,    deactivate: deactivateBendTest },
-    "layup-explorer": { el: "layup-explorer" } // plain HTML/SVG, nothing to pause
+    "layup-explorer": { el: "layup-explorer" } // plain HTML/SVG, nothing to pause (collapsed by default)
   };
   const panels = new Map();
   let shownPanel = null, panelTimer = 0;
@@ -3620,8 +3748,9 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         e.preventDefault();
         closeCase(false);
         showProject("snowboard", { instant: true });   // the explorer lives in the thesis panel
+        if (expandExplorer) expandExplorer();
         requestAnimationFrame(() => $("layup-explorer").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }));
-      } }, "Try the interactive layup explorer →")) : null
+      } }, "Try your own layup →")) : null
     );
     if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
     document.documentElement.classList.add("modal-open");
@@ -3842,10 +3971,19 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     start();
   }
 
-  /* ---------- LAYUP EXPLORER ---------- */
+  /* ---------- LAYUP EXPLORER (collapsed by default) ---------- */
+  let expandExplorer = null;
   function initExplorer() {
     const root = $("layup-explorer");
     if (!root) return;
+    const toggle = $("lx-toggle"), body = $("lx-body");
+    const setOpen = open => {
+      toggle.setAttribute("aria-expanded", String(open));
+      body.classList.toggle("open", open);
+      if (open) body.removeAttribute("inert"); else body.setAttribute("inert", "");
+    };
+    toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+    expandExplorer = () => setOpen(true);
     const MAX = 8; // plies per half
     const ANGLES = [0, 45, -45, 90];
     const angLabel = a => (a === 0 ? "0°" : a === 90 ? "90°" : a > 0 ? "+45°" : "−45°");
@@ -3865,7 +4003,7 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
         h("span", {}, angLabel(a))));
     });
 
-    const svg = $("lx-svg"), list = $("lx-list"), addBtn = $("lx-add"), pairBtn = $("lx-pair"), viewBtn = $("lx-view3d");
+    const svg = $("lx-svg"), list = $("lx-list"), addBtn = $("lx-add"), pairBtn = $("lx-pair");
     const selMat = () => root.querySelector('input[name="lx-mat"]:checked').value;
     const selAng = () => Number(root.querySelector('input[name="lx-ang"]:checked').value);
 
@@ -3916,7 +4054,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
       list.hidden = plies.length === 0;
       addBtn.disabled = plies.length >= MAX;
       pairBtn.disabled = plies.length > MAX - 2;
-      viewBtn.disabled = plies.length === 0;
 
       // cross-section drawing (narrower layout + bigger text on phones)
       const narrow = isPhone();
@@ -3977,7 +4114,6 @@ noscript p{background:var(--white);border:1px solid var(--line);padding:1rem;bor
     pairBtn.addEventListener("click", () => { if (plies.length <= MAX - 2) { const m = selMat(); plies.push({ mat: m, ang: 45 }, { mat: m, ang: -45 }); render(); } });
     $("lx-clear").addEventListener("click", () => { plies = []; render(); });
     $("lx-example").addEventListener("click", () => { plies = LAYUP_EXAMPLE.map(p => Object.assign({}, p)); render(); });
-    viewBtn.addEventListener("click", () => sendToViewer(plies.slice()));
     onMQ(phoneMQ, render);
 
     plies = LAYUP_EXAMPLE.map(p => Object.assign({}, p));
